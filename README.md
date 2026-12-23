@@ -10,3 +10,6 @@
 两端均内置音乐，可离线游玩。
 
 Music by Porter Robinson & Madeon. Inspired by the short film Shelter (A-1 Pictures).
+### iPhone / iPad
+
+在 Safari 打开 [Shelter 网页版](https://shelter-ycdjry.pages.dev/)，首次加载游戏后，使用分享菜单的‘添加到主屏幕’。音乐已内置。
