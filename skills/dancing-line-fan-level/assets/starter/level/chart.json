@@ -1,0 +1,21 @@
+{
+  "format": "dancing-line-chart",
+  "version": 1,
+  "draft": true,
+  "note": "The taps are placeholders that fit the built-in tune. A person taps the real ones by ear: scripts/tap.html",
+  "audio": { "file": null, "bpm": 100, "offset_s": 2.4, "beats_per_bar": 4 },
+  "line": { "speed_mps": 12, "start_dir": "A", "width_m": 0.8 },
+  "start_beat": -4,
+  "end_beat": 66,
+  "sections": [
+    { "id": "room", "bars": [1, 8], "difficulty": 1 },
+    { "id": "garden", "bars": [10, 16], "difficulty": 2 }
+  ],
+  "taps": [4, 6, 8, 10, 12, 14, 16, 17, 18, 20, 22, 23, 24, 26, 28, 29, 30,
+           36, 38, 39, 40, 42, 44, 46, 48, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62],
+  "hops": [{ "from": 49.6, "to": 50.2, "rise": 0, "arc": 1.0 }],
+  "gems": [{ "beat": 21 }],
+  "crowns": [{ "beat": 36, "respawn_beat": 32, "mark": [9.5, -2.7], "up": 0.075 }],
+  "saves": [{ "beat": 16, "respawn_beat": 12 }, { "beat": 52, "respawn_beat": 48 }],
+  "signs": [{ "percent": 50, "at": 32, "forward": 8.5, "right": 1.6, "way": "z", "up": 0.09, "ink": "#6d6250", "from": 32.4, "to": 38 }]
+}

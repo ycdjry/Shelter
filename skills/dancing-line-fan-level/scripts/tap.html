@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打点</title>
+<!-- Charting by hand (references/feel.md, part five). One file, no server needed: open it, choose the song, tap.
+     The song stays on this computer. ?mute plays without sound (for tests). -->
+<style>
+:root{color-scheme:dark;--bg:#12141a;--ink:#eceef4;--dim:#8b91a3;--line:#2a2e3a;--tap:#ff7ea8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+p{margin:0 0 14px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,.file,input,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 13px}
+button,.file{cursor:pointer;display:inline-flex;align-items:center}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.file:focus-within{outline:2px solid var(--tap);outline-offset:2px}
+button.on{background:var(--tap);border-color:var(--tap);color:#1b0d13}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=number]{width:104px}
+select{background:var(--bg)}
+label{color:var(--dim)}
+label input,label select{color:var(--ink)}
+canvas{display:block;width:100%;height:190px;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:grab}
+#pad{width:100%;height:120px;justify-content:center;margin:10px 0;font-size:18px;touch-action:none;user-select:none}
+#pad.hit{border-color:var(--tap)}
+#say{color:var(--ink);min-height:24px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>打点</h1>
+<p>放歌，听到想拐弯的那一下就按。点你会跟着哼、会点头的声音；每一句留一处不点。歌只在这台电脑上，不会上传。</p>
+<div class="row">
+  <label class="file">选一首歌<input id="song" type="file" accept="audio/*,video/*"></label>
+  <label class="file">接着上次的谱面（可选）<input id="chart" type="file" accept=".json"></label>
+  <label>BPM <input id="bpm" type="number" step="0.001" min="20" max="400" value="120"></label>
+  <label>第一拍（秒）<input id="first" type="number" step="0.001" value="0"></label>
+  <button id="beat" disabled>跟着拍子点 16 下来量</button>
+</div>
+<div class="row">
+  <button id="play" disabled>播放（P）</button>
+  <button id="rec" disabled>录制：关（R）</button>
+  <select id="rate" aria-label="速度"><option value="1">原速</option><option value="0.75">0.75 倍（音会变低）</option><option value="0.5">0.5 倍（音会变低）</option></select>
+  <button id="undo" disabled>撤销（Z）</button>
+  <label>对到 <select id="snap"><option value="sound">最近的起音</option><option value="grid">拍子格</option><option value="raw">不动</option></select></label>
+  <button id="save" disabled>存成谱面</button>
+</div>
+<button id="pad" disabled>先选一首歌</button>
+<canvas id="tl" aria-label="时间轴：点空白处加点，点已有的点删掉，按住它左右挪，拖空白处换位置"></canvas>
+<div id="say" role="status"></div>
+<p>F、空格或点上面的大框：记一下。← → 退进 2 秒，[ ] 退进一小节。录制开着时，从你按下第一下起，放到哪段就重录哪段。关掉录制就是试听，记好的点会响一下。时间轴：点空白处，就在鼠标那里加一个（歌会先停住）；点已有的删掉，按住它左右挪；拖空白处换位置。歌停着时，鼠标停在哪，按 F 就记在哪。</p>
+</main>
+<script>
+const $ = id => document.getElementById(id), MUTE = new URLSearchParams(location.search).has('mute');
+const ac = new (window.AudioContext || window.webkitAudioContext)(), out = ac.createGain(); out.gain.value = MUTE ? 0 : 1; out.connect(ac.destination);
+let buf = null, src = null, t0 = 0, at = 0, rate = 1, rec = false, from = 0, taps = [], old = [], key = '', extra = {}, measure = null, onsets = [], wave = null, FR = 200, ticked = 0, struck = null, placed = new Set();      // placed: put there with the mouse, and meant to be exactly there
+const N = () => extra.audio?.beats_per_bar || 4, bpm = () => +$('bpm').value || 120, first = () => +$('first').value || 0;
+// beat <-> second. A song played by people is not steady: then the chart's audio.map [[beat, second], ...] says it, straight between its rows
+const walk = (M, v, a, b) => { let i = 1; while (i < M.length - 1 && M[i][a] < v) i++; const p = M[i - 1], q = M[i]; return p[b] + (v - p[a]) * (q[b] - p[b]) / (q[a] - p[a]); };
+const map = () => extra.audio?.map?.length > 1 ? extra.audio.map : [[0, first()], [1, first() + 60 / bpm()]], beatAt = t => walk(map(), t, 1, 0), timeAt = b => walk(map(), b, 0, 1);
+const say = s => { $('say').textContent = s; };
+
+// what the ear hears now: the audio clock, less the time the sound takes to come out
+const heard = (e) => src ? Math.max(from, (ac.currentTime - (ac.outputLatency || ac.baseLatency || 0) - (e ? Math.max(0, performance.now() - e.timeStamp) / 1000 : 0) - t0) * rate + from) : at;
+
+function play() {
+  if (!buf || src) return;
+  ac.resume(); rate = +$('rate').value; from = Math.min(at, buf.duration - 0.05);
+  src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; src.connect(out);
+  t0 = ac.currentTime + 0.05; src.start(t0, from); ticked = from; src.onended = () => stop();
+  if (rec) old.push([...taps]); struck = null;
+  $('play').textContent = '暂停（P）';
+}
+function stop() {
+  if (!src) return;
+  at = Math.min(heard(), buf.duration); const s = src; src = null; s.onended = null; s.stop(); $('play').textContent = '播放（P）'; keep();
+}
+function seek(t) { const p = !!src; stop(); at = Math.max(0, Math.min(buf.duration - 0.05, t)); if (p) play(); }
+function hit(e) {
+  if (!src) { if (buf && e.type === 'keydown' && mouse !== null && !drag && at0(mouse) < 0) { old.push([...taps]); put(T(mouse)); keep(); } return; }      // (the song stands still: the key taps where the mouse is)
+  const t = heard(e);
+  if (measure) { measure.push(t); say(`量拍子：${measure.length} / 16`); if (measure.length === 16) fit(); return; }
+  if (!rec) return;
+  if (struck === null) struck = t - 0.25; taps.push(t); taps.sort((a, b) => a - b); $('pad').classList.add('hit'); setTimeout(() => $('pad').classList.remove('hit'), 80);
+}
+// recording over a stretch: from the first tap on, what was there before is taken away as the song passes it
+function wipe(t) { const was = old[old.length - 1]; if (rec && src && was && !measure && struck !== null) taps = taps.filter(x => !(x >= struck && x <= t + 0.25 && was.includes(x))); }
+
+// 16 taps along with the beat: a straight line through them gives the tempo and the beat
+function fit() {
+  const y = measure, n = y.length, mx = (n - 1) / 2, my = y.reduce((a, b) => a + b) / n; let k = 0, d = 0; y.forEach((v, i) => { k += (i - mx) * (v - my); d += (i - mx) ** 2; }); k /= d;
+  let b = 60 / k; if (Math.abs(b - Math.round(b)) < 0.6) b = Math.round(b);
+  const lag = delay(y), p = 60 / b; $('bpm').value = b.toFixed(3); $('first').value = (((my - lag - mx * k) % (p * N()) + p * N()) % (p * N())).toFixed(3);
+  measure = null; stop(); say(`量到 ${b.toFixed(2)} BPM。第一下当作小节的第一拍；放一遍，看竖线是不是落在鼓上，不准就改数字。`); keep();
+}
+// how late this hand is, on the whole: the middle of its distances to the nearest sound that starts
+const near = (t, w) => { let g = null; for (const o of onsets) if (Math.abs(o[0] - t) < w && (!g || o[1] - 4 * Math.abs(o[0] - t) > g[1] - 4 * Math.abs(g[0] - t))) g = o; return g; };
+function delay(l) { const d = l.map(t => { const o = near(t, 0.12); return o && t - o[0]; }).filter(x => x !== null).sort((a, b) => a - b); return d.length > 7 ? d[d.length >> 1] : 0; }
+
+function analyse() {
+  const x = buf.getChannelData(0), hop = Math.round(buf.sampleRate / 200), n = Math.floor(x.length / hop), e = new Float32Array(n); wave = new Float32Array(n); FR = buf.sampleRate / hop;
+  let p = 0; for (let i = 0; i < n; i++) { let s = 0, m = 0; for (let j = i * hop; j < (i + 1) * hop; j++) { const h = x[j] - 0.95 * p; p = x[j]; s += h * h; m = Math.max(m, Math.abs(x[j])); } e[i] = Math.log(1e-6 + Math.sqrt(s / hop)); wave[i] = m; }
+  const r = e.map((v, i) => i < 4 ? 0 : Math.max(0, v - Math.min(e[i - 2], e[i - 3], e[i - 4]))); onsets = [];
+  for (let i = 4; i < n - 4; i++) if (r[i] > 0.35 && r[i] >= Math.max(...r.slice(i - 4, i + 5))) onsets.push([i / FR, Math.min(2, r[i])]);
+}
+function finished() {
+  const lag = delay(taps.filter(t => !placed.has(t))), how = $('snap').value; let far = 0;
+  const l = taps.map(t => {
+    if (how === 'raw' || placed.has(t)) return beatAt(t);
+    const b = beatAt(t - lag), q = Math.round(b * 4) / 4, h = Math.round(b * 3) / 3, g = Math.abs(h - b) + 0.02 < Math.abs(q - b) ? h : q;
+    if (how === 'grid') { if (Math.abs(g - b) > 0.09) far++; return g; }
+    const o = near(t - lag, 0.07), s = o ? o[0] : t - lag; if (!o) far++;
+    return Math.abs(s - timeAt(g)) < 0.02 ? g : beatAt(s);               // (so near the grid that it is the grid)
+  }).map(b => +b.toFixed(4)).filter((b, i, a) => b >= 0 && a.indexOf(b) === i).sort((a, b) => a - b);
+  return { lag, far, taps: l.map((b, i) => (b - l[i - 1] < 0.5 - 1e-6 || l[i + 1] - b < 0.5 - 1e-6) ? { beat: b, burst: true } : { beat: b }) };
+}
+function save() {
+  const r = finished(), end = Math.floor(beatAt(buf.duration));
+  const c = { format: 'dancing-line-chart', version: 1, line: { speed_mps: 12, start_dir: 'A' }, end_beat: end, ...extra, audio: { ...extra.audio, bpm: bpm(), offset_s: first(), beats_per_bar: N() }, taps: r.taps, raw_s: taps.map(t => +t.toFixed(4)), placed_s: taps.filter(t => placed.has(t)) };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 1)], { type: 'application/json' })); a.download = 'chart.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  say(`存好了：${r.taps.length} 下。你的手平均${r.lag < 0 ? '早' : '晚'} ${Math.abs(Math.round(r.lag * 1000))} 毫秒，${$('snap').value === 'raw' ? '没有扣' : '已经扣掉'}。${r.far ? `有 ${r.far} 下离声音比较远，回去听一听。` : ''}原始时间也在文件里。`);
+}
+const keep = () => { if (key) try { localStorage.setItem(key, JSON.stringify({ taps, placed: [...placed], bpm: bpm(), first: first(), extra })); } catch {} };
+
+$('song').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; stop(); say('正在读这首歌');
+  try { buf = await ac.decodeAudioData(await f.arrayBuffer()); } catch { say('这个文件读不出声音，换一个试试。'); return; }
+  analyse(); at = 0; old = []; key = `tap:${f.name}:${f.size}`; const k = JSON.parse(localStorage.getItem(key) || 'null');
+  if (k && !taps.length) { taps = k.taps; placed = new Set(k.placed || []); extra = k.extra; $('bpm').value = k.bpm; $('first').value = k.first; }
+  for (const i of ['play', 'rec', 'undo', 'save', 'pad', 'beat']) $(i).disabled = false; label(); say(taps.length ? `接着上次的 ${taps.length} 下。` : '先量拍子，或者直接填 BPM 和第一拍。');
+};
+$('chart').onchange = async e => {
+  try { const { taps: l = [], raw_s, placed_s, ...c } = JSON.parse(await e.target.files[0].text()); extra = c; $('bpm').value = c.audio.bpm; $('first').value = c.audio.offset_s; taps = raw_s || l.filter(t => !t.draft).map(t => timeAt(t.beat ?? t)); placed = new Set(placed_s || []); label(); say(`读到 ${taps.length} 下。`); keep(); } catch { say('这不是谱面文件。'); }
+};
+const label = () => { $('beat').disabled = !buf || !!extra.audio?.map; $('rec').textContent = `录制：${rec ? '开' : '关'}（R）`; $('rec').classList.toggle('on', rec); $('pad').textContent = measure ? '跟着拍子点' : rec ? '按这里，或者按 F' : '试听中，打开录制再点'; };
+const toggle = () => src ? stop() : play(), record = () => { const p = !!src; stop(); rec = !rec; label(); if (p) play(); }, undo = () => { if (src && rec && taps.some(t => t >= from)) taps.splice(taps.reduce((m, t, i) => t <= heard() ? i : m, 0), 1); else if (old.length) taps = old.pop(); keep(); };
+$('play').onclick = toggle; $('rec').onclick = record; $('undo').onclick = undo; $('save').onclick = save; $('bpm').onchange = $('first').onchange = keep;
+$('rate').onchange = () => { if (src) { stop(); play(); } };
+$('beat').onclick = () => { stop(); measure = []; label(); say('放歌了，跟着拍子点 16 下，第一下点在小节的第一拍。'); play(); };
+$('pad').onpointerdown = e => { e.preventDefault(); hit(e); };
+addEventListener('keydown', e => {
+  if (!buf || e.repeat || e.ctrlKey || e.metaKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  const f = { f: hit, ' ': hit, p: toggle, r: record, z: undo, arrowleft: () => seek(heard() - 2), arrowright: () => seek(heard() + 2), '[': () => seek(heard() - N() * 60 / bpm()), ']': () => seek(heard() + N() * 60 / bpm()) }[e.key.toLowerCase()];
+  if (f) { e.preventDefault(); f(e); }
+});
+
+// the time line: 8 seconds, the song running under a mark a third of the way along
+const tl = $('tl'), g = tl.getContext('2d'), SPAN = 8; let drag = null, mouse = null;
+const X = (t, w) => (t - heard()) / SPAN * w + w / 3;
+// A press stops the song where it is, so that a point comes to lie exactly under the mouse. On empty ground: a new point.
+// On a point: a click takes it away, pulling it moves it. Pulling the ground moves the song
+const under = e => e.clientX - tl.getBoundingClientRect().left, T = x => heard() + (x - tl.clientWidth / 3) / tl.clientWidth * SPAN;
+const at0 = x => { let k = -1, n = 11; taps.forEach((t, i) => { const d = Math.abs(X(t, tl.clientWidth) - x); if (d < n) { n = d; k = i; } }); return k; };
+const put = t => { t = +Math.max(0, Math.min(buf.duration - 0.01, t)).toFixed(4); taps.push(t); taps.sort((a, b) => a - b); placed.add(t); return t; };
+tl.onpointerdown = e => { if (!buf || measure || (e.pointerType === 'mouse' && e.button)) return; stop(); const x = mouse = under(e), i = at0(x); drag = { x, t: T(x), at, moved: false, tap: i < 0 ? null : taps[i], was: [...taps] }; tl.setPointerCapture(e.pointerId); };
+tl.onpointermove = e => {
+  if (!buf) return; const x = mouse = under(e); if (!drag) { tl.style.cursor = at0(x) >= 0 ? 'pointer' : 'copy'; return; }
+  const d = x - drag.x; if (Math.abs(d) > 7) drag.moved = true; if (!drag.moved) return; tl.style.cursor = 'grabbing';
+  if (drag.tap === null) at = Math.max(0, Math.min(buf.duration - 0.05, drag.at - d / tl.clientWidth * SPAN));
+  else { taps = taps.filter(t => t !== drag.tap); placed.delete(drag.tap); drag.tap = put(T(x)); }
+};
+tl.onpointerup = () => { if (!drag) return; const d = drag; drag = null; if (d.moved && d.tap === null) return; old.push(d.was); if (!d.moved) { if (d.tap === null) put(d.t); else taps = taps.filter(t => t !== d.tap); } keep(); };
+tl.onpointerleave = () => { if (!drag) mouse = null; };
+tl.onpointercancel = () => { if (drag?.moved && drag.tap !== null) taps = drag.was; drag = null; };
+function draw() {
+  requestAnimationFrame(draw);
+  const r = devicePixelRatio || 1, w = tl.clientWidth, h = tl.clientHeight; if (tl.width !== Math.round(w * r) || tl.height !== Math.round(h * r)) { tl.width = Math.round(w * r); tl.height = Math.round(h * r); }
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); if (!buf) return;
+  const t = heard(), a = t - SPAN / 3, b = a + SPAN; wipe(t);
+  g.fillStyle = '#3b4152'; for (let x = 0; x < w; x += 2) { const i = Math.floor((a + x / w * SPAN) * FR); let m = 0; for (let j = i; j <= i + SPAN * 2 * FR / w; j++) m = Math.max(m, wave[j] || 0); g.fillRect(x, h * 0.55 - m * h * 0.32, 1.4, m * h * 0.64); }
+  g.font = '12px system-ui'; for (let k = Math.max(0, Math.ceil(beatAt(a))); timeAt(k) < b; k++) { const x = X(timeAt(k), w), bar = k % N() === 0; g.fillStyle = bar ? '#8b91a3' : '#2a2e3a'; g.fillRect(x, bar ? 22 : 34, 1, h); if (bar) { const s = extra.sections?.find(s => s.bars?.[0] === k / N() + 1); g.fillText(`${k / N() + 1}${s ? '　' + (s.name || s.id) : ''}`, x + 4, 16); } }
+  g.fillStyle = '#ff7ea8'; for (const y of taps) if (y > a - 1 && y < b) { const x = X(y, w); g.fillRect(x - 1, 34, 2, h - 60); g.beginPath(); g.arc(x, h - 22, 6, 0, 7); g.fill(); }
+  g.fillStyle = '#eceef4'; g.fillRect(w / 3, 22, 1.5, h);
+  // where a click would put it, or what it would take away
+  if (mouse !== null && !src && !(drag && drag.moved)) { const i = at0(mouse), x = i < 0 ? mouse : X(taps[i], w); g.globalAlpha = 0.75; g.strokeStyle = '#eceef4'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, 34); g.lineTo(x, h - 30); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(x, h - 22, 9, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  if (src && !rec && !measure) { for (const y of taps) if (y > ticked && y <= t) { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = 1800; v.gain.setValueAtTime(0.25, ac.currentTime); v.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.05); o.connect(v).connect(out); o.start(); o.stop(ac.currentTime + 0.06); } }
+  ticked = t;
+}
+draw();
+</script>
+</body>
+</html>

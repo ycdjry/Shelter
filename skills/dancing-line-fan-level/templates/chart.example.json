@@ -1,0 +1,27 @@
+{
+  "format": "dancing-line-chart",
+  "version": 1,
+  "audio": {
+    "bpm": 100,
+    "offset_s": 49.638,
+    "beats_per_bar": 4,
+    "note": "offset_s = 第 1 小节第 1 拍在音频里的秒数。音频文件本身不进仓库。"
+  },
+  "line": { "speed_mps": 12, "start_dir": "A" },
+  "end_beat": 288,
+  "stop_beat": 292,
+  "sections": [
+    { "id": "intro", "bars": [1, 8], "difficulty": 1 },
+    { "id": "drop1", "bars": [9, 16], "difficulty": 2 }
+  ],
+  "taps": [
+    { "beat": 4 },
+    { "beat": 5, "burst": true },
+    { "beat": 5.25, "burst": true },
+    { "beat": 6 },
+    { "beat": 8, "draft": true }
+  ],
+  "hops": [[140.38, 140.62]],
+  "checkpoints": [{ "beat": 128, "respawn_beat": 124 }],
+  "gems": [{ "beat": 26.25, "name": "第一颗" }]
+}
