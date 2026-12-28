@@ -16,6 +16,6 @@ Music by Porter Robinson & Madeon. Inspired by the short film Shelter (A-1 Pictu
 
 ### Skill：自己做一关
 
-[`skills/dancing-line-fan-level`](skills/dancing-line-fan-level) 是做这一关时学到的全部：给 AI 用的美术指导、能跑的起步关卡、137 件模型和自查工具（MIT）。不含歌曲和原片画面。
+[`skills/dancing-line-fan-level`](skills/dancing-line-fan-level) 是做这一关和后来四首歌时学到的全部：给 AI 用的美术指导、能跑的起步关卡、137 件模型和自查工具（MIT）。不含歌曲和原片画面。
 
 把整个文件夹放进 Claude Code 的 `~/.claude/skills/`，或者交给别的 AI，让它先读 `SKILL.md`。
