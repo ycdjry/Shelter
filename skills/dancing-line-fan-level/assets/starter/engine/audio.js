@@ -11,7 +11,7 @@ function firstSound(buf) { const d = buf.getChannelData(0), n = Math.round(buf.s
 export class Music {
   constructor({ mute = false } = {}) {
     this.mute = mute; this.ctx = null; this.buffer = null; this.src = null; this.gain = null; this.off = null; this.synced = null;
-    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9);
+    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9); this.rate = 1;      // (rate: how fast the song and its clock run; only when the level plays itself, see setRate)
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
   // give away). Without one, the tune is made on the spot: level/music.js
@@ -47,25 +47,35 @@ export class Music {
     this.off += since < 0 ? e * (1 - Math.exp(-dt * 20)) : Math.max(-most, Math.min(most, e * (1 - Math.exp(-dt * 0.8))));
   }
   beatAt(now) {
-    const k = this.clock; if (k.mode === 'ctx') return beatAtSec(secAt(k.beat) + (this.off === null ? this.heard(now) : now / 1000 + this.off) - k.t0);
-    return beatAtSec(secAt(k.beat) + (now - k.p0) / 1000);
+    const k = this.clock, h = k.mode === 'ctx' ? (this.off === null ? this.heard(now) : now / 1000 + this.off) - k.t0 : (now - k.p0) / 1000, w = k.was;
+    return h < 0 && w ? beatAtSec(w.sec + (h + w.len) * w.rate) : beatAtSec(secAt(k.beat) + h * this.rate);      // (was: the speed before the last change, which is still being heard for a moment)
+  }
+  // another speed, also in the middle of the song, without a gap or a jump: the clock counts on at the new speed from the moment the change is heard
+  setRate(r) {
+    if (r === this.rate) return; const k = this.clock, old = this.rate;
+    if (this.src || k.mode === 'perf') {
+      const ctx = k.mode === 'ctx', T = ctx ? this.ctx.currentTime + 0.03 : performance.now() / 1000, t0 = ctx ? k.t0 : k.p0 / 1000, len = T - t0, sec = secAt(k.beat);
+      if (ctx) this.src.playbackRate.setValueAtTime(r, T);
+      if (len > 0) { k.was = { sec, len, rate: old }; k.beat = beatAtSec(sec + len * old); if (ctx) k.t0 = T; else k.p0 = T * 1000; }
+    }
+    this.rate = r;
   }
   // call it inside the tap's own handler: a phone only lets sound begin there
   async start(beat) {
     const k = this.clock, lead = 0.15; this.stop(0);
     if (this.open()) await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]);
-    k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; this.off = this.synced = null;
+    k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; k.was = null; this.off = this.synced = null;
     if (!this.ctx || !this.buffer || this.ctx.state !== 'running') return;
     k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0);
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = this.buffer; src.connect(g).connect(this.ctx.destination);
-    const file = secAt(beat) + this.shift, when = k.t0 + Math.max(0, -file), at = Math.max(this.ctx.currentTime, when), mid = file > 0.5;
+    const file = secAt(beat) + this.shift, when = k.t0 + Math.max(0, -file) / this.rate, at = Math.max(this.ctx.currentTime, when), mid = file > 0.5;
     g.gain.setValueAtTime(mid ? 0 : this.vol, at); if (mid) g.gain.linearRampToValueAtTime(this.vol, at + 0.45);      // (coming in part way through, it fades up)
-    src.start(at, Math.max(0, file) + at - when); this.src = src; this.gain = g;
+    src.playbackRate.value = this.rate; src.start(at, Math.max(0, file) + (at - when) * this.rate); this.src = src; this.gain = g;
   }
   // tape: it slows down as it fades, like a tape running out (a fall)
   stop(fade = 0.02, tape = false) {
     if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
-    if (tape) { src.playbackRate.setValueAtTime(1, t); src.playbackRate.linearRampToValueAtTime(0.35, t + fade); } src.stop(t + Math.max(0.03, fade) + 0.05);
+    if (tape) { src.playbackRate.setValueAtTime(this.rate, t); src.playbackRate.linearRampToValueAtTime(this.rate * 0.35, t + fade); } src.stop(t + Math.max(0.03, fade) + 0.05);
   }
   // one short click (measuring the sound's delay)
   click(at) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1200; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(this.vol * 0.6, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.07); o.connect(g).connect(c.destination); o.start(at); o.stop(at + 0.1); }

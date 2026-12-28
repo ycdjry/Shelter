@@ -12,6 +12,7 @@ import { makePicketFence } from 'models/shrine.js';
 import { P, posAt, beatNear } from '../engine/path.js';
 import { dapple } from '../engine/look.js';
 import { groundMat, PAINT } from '../engine/ground.js';
+import { way } from '../engine/way.js';
 
 const PI = Math.PI, TAU = PI * 2, HOP = posAt(49.9), GATE = posAt(67.7), B0 = 24, B1 = 86;
 // The way's middle: the route without its corners. Beds, fence and trees follow it, never the corners. mid(b): a point on it
@@ -57,7 +58,7 @@ function flags(r, keep, big) {
   const L = [], S = 2.5, J = new Map(), node = (i, j) => { const k = i + ',' + j; if (!J.has(k)) J.set(k, [(i + 0.5 * (j % 2) + (r() - 0.5) * 0.62) * S, (j + (r() - 0.5) * 0.62) * S]); return J.get(k); }, one = (Q) => {
     const cx = Q.reduce((a, p) => a + p[0], 0) / Q.length, cz = Q.reduce((a, p) => a + p[1], 0) / Q.length, s = new THREE.Shape(), V = Q.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz), k = 1 - 0.13 / l; return new THREE.Vector2(cx + (x - cx) * k, -(cz + (z - cz) * k)); });
     V.forEach((v, i) => { const a = V[(i + V.length - 1) % V.length], b = V[(i + 1) % V.length], p = v.clone().lerp(a, 0.16), q = v.clone().lerp(b, 0.16); i ? s.lineTo(p.x, p.y) : s.moveTo(p.x, p.y); s.quadraticCurveTo(v.x, v.y, q.x, q.y); }); s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 3 }).rotateX(-PI / 2).translate(0, -0.19, 0), t = 0.86 + r() * 0.2, w = r() * 0.05, C = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < C.length; i += 3) { C[i] = t * (0.8 + w); C[i + 1] = t * 0.78; C[i + 2] = t * (0.72 - w); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); L.push(g); };
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 3 }).rotateX(-PI / 2).translate(0, -0.19, 0), t = 0.58 + r() * 0.15, w = r() * 0.05, C = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < C.length; i += 3) { C[i] = t * (0.8 + w); C[i + 1] = t * 0.78; C[i + 2] = t * (0.72 - w); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); L.push(g); };
   for (let i = -9; i < 9; i++) for (let j = -9; j < 9; j++) { const Q = [node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)], cx = (Q[0][0] + Q[2][0]) / 2, cz = (Q[0][1] + Q[2][1]) / 2; if (keep(cx, cz)) one(Q); }
   one(big); const m = mat(0xffffff, { vc: 1, r: 0.92, unique: true }); m.defines = { ...m.defines, LOOK_GROUND: '' }; return L.map(g => mesh(g, m));
 }
@@ -68,7 +69,10 @@ export function* garden(W) {
   // ---- the ground: one sheet, bent to the land. Its broad colours are worked out here (tone), the fine ones in its shader
   const G = new THREE.PlaneGeometry(w, d, 115, 135).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, land(x, z) - 0.02); tone(x, z, c).lerp(MUD, 0.85 * (1 - smooth((wet(x, z) - 0.9) / 1.6))).toArray(C, i * 3); }
-  G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeVertexNormals(); const ground = mesh(G, groundMat(`vec3 c0 = c; ${PAINT.grass} vec3 lawn = c; c = c0; ${PAINT.hill} c = mix(lawn, c, smoothstep(0.6, 2.2, vGp.y));`, { name: 'lawn and hill' }), 0, 0, 0, false); ground.name = 'ground'; W.add(ground); yield;
+  G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeVertexNormals(); const ground = mesh(G, groundMat(`vec3 c0 = c; ${PAINT.grass} vec3 lawn = c; c = c0; ${PAINT.hill} c = mix(lawn, c, smoothstep(0.6, 2.2, vGp.y));`, { name: 'lawn and hill' }), 0, 0, 0, false); ground.name = 'ground'; W.add(ground);
+  // (one more sheet under it, far wider: while the front comes in, an upright screen sees past the first one's edge)
+  const beyond = mesh(new THREE.PlaneGeometry(520, 520).rotateX(-PI / 2), groundMat(PAINT.grass, { colour: 0x6f9a48 }), 0, 0, 0, false); beyond.name = 'ground beyond'; W.add(beyond, x0 + w / 2, z0 + d / 2, { y: -1.6 });
+  way(W, 30.8, 76, { kind: 'earth', bed: false, y: 0.09 }); yield;      // (a trodden path in the mown one: bright on green, seen a long way ahead)
   // the brook: a ribbon of water with light running down it, dark under its banks
   const wv = tileTex(256, 256, (g) => { const l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, '#2f6f78'); l.addColorStop(0.3, '#6fb7bd'); l.addColorStop(0.55, '#a5d8d2'); l.addColorStop(1, '#2f6f78'); g.fillStyle = l; g.fillRect(0, 0, 256, 256); const q = rng(3); for (let i = 0; i < 70; i++) { const y = q() * 256, L = 24 + q() * 80, x = q() * 256; g.strokeStyle = q() < 0.55 ? 'rgba(255,250,228,.5)' : 'rgba(28,84,98,.28)'; g.lineWidth = 0.8 + q() * 2; for (const X of [x, x - 256]) { g.beginPath(); g.moveTo(X, y); g.quadraticCurveTo(X + L / 2, y + (q() - 0.5) * 9, X + L, y); g.stroke(); } } });
   const N = 150, V = [], U = [], I = []; for (let i = 0; i <= N; i++) { const x = HOP.x - 75 + i * 150 / N; for (const s of [-1, 1]) { V.push(x, -0.42, bed(x) + s * 2.3); U.push(x / 7, 0.5 + s * 0.48); } if (i < N) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
@@ -89,14 +93,14 @@ export function* garden(W) {
   for (let x = x0 + 8; x < x0 + w; x += S) for (let z = z0 + 8; z < z0 + d; z += S) { const q = off(x, z), b = beatNear(x, z); if (q > 21 || wet(x, z) < 3.4 || b < 30 || stony(x, z) || Math.hypot(x - mark.x, z - mark.z) < 3 || z > GATE.z + 22) continue; at[mown(x, z) > 0.5 ? 2 : Math.floor(r() * 2)].push([x, z]); }
   KIND.forEach(([seed, thick, tall], i) => {
     const src = M.makeLawn({ seed, width: 2.5, depth: 2.5, density: W.low ? thick * 0.5 : thick }).children[0], im = new THREE.InstancedMesh(src.geometry, src.material, at[i].length), m = new THREE.Matrix4(), t = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3(1.5, tall, 1.5);
-    at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, land(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k)); im.setColorAt(j, tone(x, z, c).multiplyScalar(i === 2 ? 3.4 : 2.6)); }); im.name = 'lawn'; im.userData.reach = 40; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im);
+    at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, land(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k)); im.setColorAt(j, tone(x, z, c).multiplyScalar(i === 2 ? 3.4 : 2.6)); }); im.name = 'lawn'; im.userData.reach = 34; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im);
   }); yield;
 
   // ---- what answers each tap: one bed of one colour just past the corner; all of it opens, the nearest first
   const corners = P.slice(1, -1).map((q, i) => [q, P[i].dir]).filter(([q]) => q.beat > 32);
   corners.forEach(([q, dir], i) => {
     const kind = q.beat < 49 ? ['bell', 'daisy'][i % 2] : ['cosmos', 'daisy', 'bell'][i % 3], L = [], ax = dir === 'A';
-    for (let j = 0; j < 8; j++) { const a = j * 2.4, R = 0.54 * Math.sqrt(j), f = 2.9 + Math.sin(a) * R, s = Math.cos(a) * R * 1.5, x = q.x + (ax ? f : s), z = q.z + (ax ? s : f); if (W.gap(x, z) < 1.15 || Math.hypot(x - mark.x, z - mark.z) < 2.3) continue; const o = M.makeFlowers({ kind, seed: 1 + j % 9, count: kind === 'bell' ? 4 : 5, scale: (kind === 'bell' ? 1.15 : 1.35) + (f - 1.6) * 0.14 }); W.add(o, x, z, { y: land(x, z), ry: a }); if (j % 4) o.traverse(m => { m.castShadow = false; }); L.push([o, f]); }
+    for (let j = 0; j < 8; j++) { const a = j * 2.4, R = 0.54 * Math.sqrt(j), f = 2.9 + Math.sin(a) * R, s = Math.cos(a) * R * 1.5, x = q.x + (ax ? f : s), z = q.z + (ax ? s : f); if (W.gap(x, z) < 1.15 || Math.hypot(x - mark.x, z - mark.z) < 2.3) continue; const o = M.makeFlowers({ kind, seed: 1 + j % 9, count: kind === 'bell' ? 4 : 5, scale: (kind === 'bell' ? 1.15 : 1.35) + (f - 1.6) * 0.14 }); W.add(o, x, z, { y: land(x, z), ry: a }); if (j % 4) o.traverse(m => { m.castShadow = false; }); o.userData.reach = 36; L.push([o, f]); }
     W.onTap(q.beat, () => { for (const [o, f] of L) tween(0.01, () => o.userData.react('tap', 1), Math.max(0, f - 1.6) * 0.09); });
   }); yield;
 
@@ -110,7 +114,7 @@ export function* garden(W) {
   const rail = [], FL = 5; for (let b = 34.4; b < 69.2;) { const a = bank(b, 12.4); let e = b; while (e < 75 && Math.hypot(bank(e, 12.4).x - a.x, bank(e, 12.4).z - a.z) < FL) e += 0.04; const q = bank(e, 12.4), x = (a.x + q.x) / 2, z = (a.z + q.z) / 2; if (W.gap(x, z) > 3 && wet(x, z) > 3.4) rail.push([x, land(x, z), z, Math.atan2(q.x - a.x, q.z - a.z) + PI / 2, 1]); b = e; }
   W.many(makePicketFence({ length: FL, scale: 1 }), rail);
   // tall trees near by, cut off by the picture's edge, their shadows across the way. [beat, right, seed, height]
-  const big = [[33.5, -14, 1, 8.8], [37, 15.6, 2, 8.6], [39.4, -13.6, 3, 9], [43.4, -15.5, 4, 8.4], [45.6, 16, 5, 9], [52.4, -14.6, 1, 9], [55.4, 15.6, 2, 8.6], [58.4, -14.2, 3, 9], [61.6, 16.4, 4, 8.8], [64, -13.8, 5, 9]];
+  const big = [[33.5, -14, 1, 8.8], [37, 15.6, 2, 8.6], [39.4, -13.6, 3, 9], [43.4, -18, 4, 8.4], [45.6, 16, 5, 9], [52.4, -14.6, 1, 9], [55.4, 15.6, 2, 8.6], [58.4, -14.2, 3, 9], [61.6, 16.4, 4, 8.8], [64, -13.8, 5, 9]];
   for (const [b, s, seed, H] of big) W.group([[dapple(M.makeTree({ seed, height: H, style: 'wild' })), 0, 0, 0, [1.3, 1.3]]], 0, 0, 0, { spot: bank(b, s), room: 3, reach: 4, y: land }); yield;
   const near = (list, b, s, ry) => W.group(list, 0, 0, 0, { spot: bank(b, s), ry: bank(b, s).ry + ry, room: 1.2, reach: 5, y: land });
   near([[makeBench({ seed: 1 }), 0, 0]], 40.8, 10.4, -PI / 2); near([[makeSwing({ seed: 2, scale: 1.15 }), 0, 0]], 42.6, -12, PI / 2);

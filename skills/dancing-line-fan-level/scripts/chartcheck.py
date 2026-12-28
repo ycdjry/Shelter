@@ -4,7 +4,7 @@ Errors make the exit code 1; design rulers only warn (the maker may overrule the
 
     python3 chartcheck.py chart.json [--start -2] [--end 288] [--hops "140.38-140.62,146.5-146.74"]
 
-Chart (templates/chart.example.json): audio.bpm, audio.beats_per_bar, taps ([beat] or [{beat, burst}]),
+Chart (templates/chart.example.json): audio.bpm, audio.beats_per_bar, taps ([beat] or [{beat, burst, why}]; why: what the tap sits on, a syllable, a note, a drum),
 optional: sections [{id, bars: [a, b], difficulty}], checkpoints [{beat, respawn_beat}], hops [[a, b]],
 end_beat, start_beat (where the run starts; default 0), stop_beat (where the line comes to rest).
 """
@@ -32,6 +32,11 @@ if a.hops:
     hops = [[float(x) for x in h.split('-')] for h in a.hops.split(',')]
 errors, warns = [], []
 B = [t['beat'] for t in taps]
+
+# every tap says what it sits on. No reason, no tap
+mute = [t['beat'] for t in taps if not (t.get('why') or t.get('draft'))]
+if not C.get('draft') and mute:
+    warns.append(f'{len(mute)} of {len(taps)} taps do not say what they sit on ("why": a syllable, a note, a drum): beat {", ".join(f"{b:g}" for b in mute[:8])}{" ..." if len(mute) > 8 else ""}')
 
 # order and gaps
 for i in range(1, len(taps)):

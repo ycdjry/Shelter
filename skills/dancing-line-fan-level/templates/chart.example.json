@@ -15,10 +15,10 @@
     { "id": "drop1", "bars": [9, 16], "difficulty": 2 }
   ],
   "taps": [
-    { "beat": 4 },
-    { "beat": 5, "burst": true },
-    { "beat": 5.25, "burst": true },
-    { "beat": 6 },
+    { "beat": 4, "why": "人声：第一个字" },
+    { "beat": 5, "burst": true, "why": "吉他：连着两个音" },
+    { "beat": 5.25, "burst": true, "why": "吉他：连着两个音" },
+    { "beat": 6, "why": "军鼓" },
     { "beat": 8, "draft": true }
   ],
   "hops": [[140.38, 140.62]],

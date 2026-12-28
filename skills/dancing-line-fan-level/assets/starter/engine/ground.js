@@ -10,6 +10,7 @@
 //   gN(p)  soft noise 0..1, about one blob a metre       hand by it, or it flickers in the distance
 //   gH(p)  a number of its own for each whole p   c      the colour. It arrives as the mesh's vertex colour, or as `colour`
 //   rough  1 dull, 0.3 polished                   bump   the slope, x and z: 0.2 is a lot
+// tools: GLSL functions of your own that the paint calls.
 // Large things (where the way is bright, where the wood begins, mud by the water) belong in the vertex colours, worked out in
 // plain JavaScript: grass and flowers can then ask the same function and stand in the ground's own colour (garden.js tone).
 // Small things (blades, grain, joints, cracks) belong here. Two or three colours close to each other are enough; keep the
@@ -21,13 +22,13 @@ const TOOLS = `varying vec3 vGp;
   float gN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + vec2(1, 1)), f.x), f.y); }
   float gLine(float d, float w) { return 1.0 - smoothstep(w * 0.5, w * 1.6, d); }      // a line w wide where d is near 0`;
 
-export function groundMat(paint, { colour = null, uniforms = {}, name = paint } = {}) {
+export function groundMat(paint, { colour = null, uniforms = {}, tools = '', name = paint } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: colour ?? 0xffffff, vertexColors: colour === null, roughness: 1 }); m.defines = { ...m.defines, LOOK_GROUND: '' };       // (LOOK_GROUND: look.js leaves out the rim light)
   m.customProgramCacheKey = () => 'ground ' + name;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vGp = (modelMatrix * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + TOOLS)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + TOOLS + '\n' + tools)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 c = diffuseColor.rgb; float rough = 1.0; vec2 bump = vec2(0.0);
         { vec2 p = vGp.xz + 500.0; float fine = 1.0 - smoothstep(18.0, 60.0, length(vViewPosition)); ${paint} }        // (+ 500: the noise wants positive numbers)

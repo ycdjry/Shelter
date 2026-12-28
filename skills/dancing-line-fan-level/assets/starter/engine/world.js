@@ -2,6 +2,7 @@
 // next. It knows nothing about any one level: level/places.js lists the places, and each place is a builder that calls
 // add(), onTap(), at(), each(). The game (main.js) calls build(), tap(), update(), hits().
 import { Lamps } from './lamps.js';
+import { offBed } from './way.js';
 import { LINESUN } from './linelook.js';
 import { Windows } from './windows.js';
 import * as THREE from 'three';
@@ -18,8 +19,10 @@ import { Solids } from './solids.js';
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
-const FX = 0.633, FZ = 0.774, BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+const FL = Math.hypot(0.633, 0.774), FX = 0.633 / FL, FZ = 0.774 / FL, BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;      // (exactly 1 long: else a kilometre on, the old place stands 30 cm past the front, a pale bar on every tree)
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
+// inward: true: the front comes the other way, from the sky line toward the camera: the new place shows its hills and its far ground first, the old one stays
+// whole under the line until the end, and no half beat of the change has a bare field in it. For two places in the open, and out of a room
 
 export class World {
   // places: places.js PLACES. low: a weak device
@@ -36,7 +39,7 @@ export class World {
       vertexShader: 'varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float h; uniform vec3 top, low; void main() { gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.55, h)), 1.0); }' }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.root.add(this.sky);
-    this.fronts = places.slice(1).map(q => { const p = posAt(q.from); return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, pNew: new THREE.Plane(new THREE.Vector3(-FX, 0, -FZ), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9) }; });
+    this.fronts = places.slice(1).map(q => { const p = posAt(q.from), w = q.inward ? -1 : 1; return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, way: w, pNew: new THREE.Plane(new THREE.Vector3(-FX * w, 0, -FZ * w), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX * w, 0, FZ * w), 1e9) }; });
     this.look = { exposure: 1, fogCol: scene.background }; this.keys(); this.film = places.some(q => q.keys.some(k => k[1].film)) ? new FilmSky(this) : null;
   }
 
@@ -46,6 +49,7 @@ export class World {
     const n = this.places.length; let i = 0;
     for (const q of this.places) { this.cur = q; yield i++ / n; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
+    this.lamps?.make(); this.windows?.make();
     this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
     const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
     // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)
@@ -90,8 +94,8 @@ export class World {
   // ---------------------------------------------------------------- where to put things
   // f metres ahead of the line at beat b and r to its right, as the picture sees it (it looks along the diagonal)
   side(b, f, r) { const p = posAt(b); return { x: p.x + S2 * (f - r), z: p.z + S2 * (f + r) }; }
-  // how far the nearest edge of the way is
-  gap(x, z) { return Math.min(distToPath(x, z, START, END), otherDist(x, z)) - LINE_W / 2; }
+  // how far the nearest edge of the way is; in a place that has a wide road laid (way.js), that counts too
+  gap(x, z) { return Math.min(distToPath(x, z, START, END), otherDist(x, z), this.cur?.road ? offBed(x, z) + 1.6 : 1e9) - LINE_W / 2; }
   // May a thing of half width hw, half depth hd and height H, turned by ry, stand at (x, z)? It must not come between the
   // camera and the line, nor hide the next three beats of the way, nor stand big and close in front of the camera: on a
   // wide screen and on an upright phone. Ask it for everything taller than about 1.1 m; what is lower hides nothing.
@@ -128,8 +132,10 @@ export class World {
     return best;
   }
   fits(q, x, z, room, T) {
-    const c = Math.cos(q.ry), s = Math.sin(q.ry), flat = q.H < 0.15; if (!flat) for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const px = x + c * u * q.hw + s * v * q.hd, pz = z - s * u * q.hw + c * v * q.hd; if (q.low < 1.7 && this.gap(px, pz) < room) return false;
-      for (const t of T) { if (t.place !== this.cur || t.H < 0.15 || t.low > q.H || q.low > t.H) continue; const dx = px - t.x, dz = pz - t.z; if (Math.abs(t.c * dx - t.s * dz) < t.hw + 0.3 && Math.abs(t.s * dx + t.c * dz) < t.hd + 0.3) return false; } }
+    const c = Math.cos(q.ry), s = Math.sin(q.ry), flat = q.H < 0.15; if (!flat) for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const px = x + c * u * q.hw + s * v * q.hd, pz = z - s * u * q.hw + c * v * q.hd; if (q.low < 1.7 && this.gap(px, pz) < room) return false; }
+    // (two boxes seen from above are clear of each other if along one of their four sides there is a gap between them)
+    if (!flat) for (const t of T) { if (t.place !== this.cur || t.H < 0.15 || t.low > q.H || q.low > t.H) continue; const dx = x - t.x, dz = z - t.z, m = Math.abs(c * t.c + s * t.s), n = Math.abs(s * t.c - c * t.s), g = 0.15;
+      if (Math.abs(t.c * dx - t.s * dz) < t.hw + g + m * q.hw + n * q.hd && Math.abs(t.s * dx + t.c * dz) < t.hd + g + n * q.hw + m * q.hd && Math.abs(c * dx - s * dz) < q.hw + g + m * t.hw + n * t.hd && Math.abs(s * dx + c * dz) < q.hd + g + n * t.hw + m * t.hd) return false; }
     return q.H < 1.1 || this.clear(x, z, q);
   }
 
@@ -150,12 +156,12 @@ export class World {
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
-      const t = (beat - F.q.from + F.B) / (F.B + F.A), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9);       // (at the end it runs out to the horizon: far land must not pop)
-      F.pNew.constant = f; F.pOld.constant = -f; if (t > 0 && t < 1) now = { F, t, f };
+      const t = (beat - F.q.from + F.B) / (F.B + F.A), w = F.way, k = w < 0 ? 1 - t : t, f = k <= 0 ? -1e9 : k >= 1 ? 1e9 : F.s0 + (w < 0 ? lerp(OUT, -BACK, smooth(t)) : lerp(-BACK, OUT, smooth(t))) + 330 * k ** (F.q.early ? 5 : 9);       // (at its far end it runs out to the horizon: far land must not pop)
+      F.pNew.constant = f * w; F.pOld.constant = -f * w; if (t > 0 && t < 1) now = { F, t, f };
     }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * Math.sin(Math.PI * now.t);
-    return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** (now.F.q.early ? 5 : 9), run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
+    const w = now.F.way, far = 330 * (w < 0 ? 1 - now.t : now.t) ** (now.F.q.early ? 5 : 9); return { dx: FX * w, dz: FZ * w, s0: w < 0 ? -now.F.s0 - OUT - far : now.F.s0 - BACK + far, run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
   // ---------------------------------------------------------------- light

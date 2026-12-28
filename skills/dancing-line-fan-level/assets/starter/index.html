@@ -31,6 +31,7 @@
   #loadBox { gap: 22px; padding-bottom: 60px; } #loadBox .run { overflow: hidden; } #loadFill { width: 100%; transform: scaleX(.02); transform-origin: 0 50%; transition: transform .4s ease-out; } .ready #loadBox { opacity: 0; } #title:not(.ready) #menu { opacity: 0; visibility: hidden; }
   #hint { font-size: 17px; letter-spacing: .16em; animation: breathe 3s ease-in-out infinite; } @keyframes breathe { 50% { opacity: .5; } } #bestRow { display: flex; flex-direction: column; align-items: center; gap: 12px; } #bestRow:not(:empty) { padding: 46px 0 6px; } #song { margin-top: 10px; } #songNote { max-width: 420px; min-height: 20px; } #tSet { position: fixed; top: calc(var(--st) + 10px); right: calc(var(--sr) + 10px); }
   #pauseBtn { position: fixed; top: calc(var(--st) + 10px); right: calc(var(--sr) + 10px); width: 48px; height: 48px; opacity: .86; filter: drop-shadow(0 0 4px rgba(var(--night),.6)); } #pauseBtn::before, #pauseBtn::after { content: ''; position: absolute; top: 16px; width: 2px; height: 16px; border-radius: 1px; background: #fff; } #pauseBtn::before { left: 19px; } #pauseBtn::after { right: 19px; } body:not([data-ui=play]) #pauseBtn { display: none; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--sb) + 92px); display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity .3s; } body.auto[data-ui=play] #bar, body.auto[data-ui=pause] #bar { display: flex; } #bar:hover, #bar:focus-within, body[data-ui=pause] #bar { opacity: 1; } @media (pointer: coarse) { body[data-ui=play] #bar { pointer-events: none; } } #seek { width: min(760px, 84vw); }
   #pause, #card { background: radial-gradient(ellipse at 50% 48%, rgba(var(--night),.64), rgba(var(--night),.38) 80%); transition-duration: .3s; }
   .big { font-weight: 200; font-size: 44px; line-height: 1.1; letter-spacing: .24em; margin-right: -.24em; } html[lang=en] .big { letter-spacing: .08em; margin-right: -.08em; } #pWhere { margin: 16px 0 34px; font-weight: 300; }
   #num { font-weight: 200; font-size: 88px; line-height: 1.1; font-variant-numeric: tabular-nums; } #cWord { min-height: 24px; letter-spacing: .14em; } #cRun { margin: 48px 0 18px; width: min(420px, 74vw); } #cGems { min-height: 24px; font-weight: 300; margin-bottom: 22px; letter-spacing: .08em; } .layer .words { margin-top: 14px; }
@@ -38,7 +39,7 @@
   #settings { background: rgba(var(--night),.3); } #sheet { box-sizing: border-box; width: min(460px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y; pointer-events: auto; text-align: left; text-shadow: none; padding: 8px 30px 24px; border-radius: 18px; background: rgba(42,30,62,.86); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
   .head { position: relative; min-height: 52px; display: grid; place-items: center; font-weight: 300; font-size: 19px; letter-spacing: .14em; } #sBack { position: absolute; left: -16px; width: 48px; height: 48px; } #sBack svg { width: 20px; fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
   .row { display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-top: 1px solid rgba(255,255,255,.12); } .slide { padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); } .slide > div { display: flex; justify-content: space-between; } .note { font-weight: 300; font-size: 13px; color: var(--soft); }
-  .seg { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 20px; } .seg button { min-height: 38px; padding: 0 15px; border-radius: 19px; font-size: 14px; color: var(--soft); } .seg [aria-pressed=true] { background: rgba(255,255,255,.2); color: #fff; }
+  .seg { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 20px; } .seg button { min-height: 38px; padding: 0 15px; border-radius: 19px; font-size: 14px; color: var(--soft); } .row > span { white-space: nowrap; padding-right: 12px; } @media (max-width: 460px) { #auto { flex: 1; max-width: 262px; } #auto button { flex: 1; padding: 0; letter-spacing: 0; } } @media (max-width: 380px) { #auto [data-v="1.5"] { display: none; } } .seg [aria-pressed=true] { background: rgba(255,255,255,.2); color: #fff; }
   .tog { position: relative; width: 48px; height: 44px; } .tog::before { content: ''; position: absolute; inset: 9px 0; border-radius: 13px; border: 1px solid rgba(255,255,255,.4); transition: background .2s; } .tog::after { content: ''; position: absolute; left: 5px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: var(--soft); transition: transform .2s; } .tog[aria-pressed=true]::before { background: var(--pink); border-color: transparent; } .tog[aria-pressed=true]::after { transform: translateX(22px); background: #fff; }
   #measure { width: 100%; min-height: 46px; margin: 12px 0 18px; border: 1px solid rgba(255,255,255,.4); border-radius: 23px; } #measure.live { min-height: 90px; background: var(--pink); border-color: transparent; font-size: 17px; }
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 42px; margin: 0; cursor: pointer; touch-action: none; background: linear-gradient(var(--pink) 0 0) 0 50% / calc(var(--p, 0) * 100%) 3px no-repeat, linear-gradient(rgba(255,255,255,.24) 0 0) 0 50% / 100% 3px no-repeat; }
@@ -52,7 +53,7 @@
 <div id="title" class="layer">
   <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
   <div id="dock">
-    <div id="loadBox"><span data-t="loading"></span><div class="run"><div id="loadFill" class="fill"></div></div></div>
+    <div id="loadBox"><span id="loadPct"></span><div class="run"><div id="loadFill" class="fill"></div></div></div>
     <div id="menu"><p id="hint"></p><div id="bestRow"></div><button id="song" class="word" hidden></button><p id="songNote" class="note" hidden></p><input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav" hidden><button id="tSet" class="word" data-t="settings"></button></div>
   </div>
 </div>
@@ -72,10 +73,12 @@
   <div class="slide"><div><label for="vol" data-t="volume"></label><span id="volV"></span></div><input id="vol" type="range" min="0" max="100"></div>
   <div class="slide"><div><label for="lat" data-t="delay"></label><span id="latV"></span></div><input id="lat" type="range" min="-100" max="400" step="5"><p class="note" data-t="delayNote"></p><button id="measure" data-t="measure"></button></div>
   <div class="row"><span data-t="quality"></span><div class="seg" id="quality"><button data-v="auto" data-t="auto"></button><button data-v="high" data-t="high"></button><button data-v="low" data-t="low"></button></div></div>
+  <div class="row"><span data-t="autoplay"></span><div class="seg" id="auto"><button data-v="0" data-t="off"></button><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div></div>
   <div class="row"><span data-t="guide"></span><button id="guide" class="tog" data-label="guide"></button></div>
   <div class="row"><span data-t="calm"></span><button id="calm" class="tog" data-label="calm"></button></div>
 </div></div>
 <button id="pauseBtn" data-label="pause"></button>
+<div id="bar"><input id="seek" type="range" min="0" max="1000" value="0" data-label="bar"></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

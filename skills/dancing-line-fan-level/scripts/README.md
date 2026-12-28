@@ -18,14 +18,16 @@ python3 -m http.server 8765                                # 在项目的根目�
 
 | 改了什么 | 跑 |
 |---|---|
-| 收工、交给人、一夜里每隔一阵 | `gate.cjs`，把机器能查的一次全跑完 |
+| 收工、交给人、一夜里每隔一阵 | `gate.cjs --src 你的代码 --chart 谱面`，把机器能查的一次全跑完 |
+| 每次提交前、每次合并后 | `syntax.cjs`，两秒 |
 | 任何东西 | `stills.cjs`，横屏一次，`--portrait` 一次，拼图看 |
 | 换地方放在哪一拍 | `phrases.py` |
 | 谱面 | `chartcheck.py`、`playthrough.cjs`、`camsim.mjs` |
 | 手感、判定、复活 | `hand.cjs`、`fair.cjs`、`same.cjs` |
-| 摆放 | `fair.cjs`、`layout.cjs --with 改前.json`、`tapcheck.cjs`、`weigh.cjs` |
+| 路面、镜头 | `way.cjs` |
+| 摆放 | `fair.cjs`、`layout.cjs --with 改前.json`、`pierce.cjs`、`tapcheck.cjs`、`weigh.cjs` |
 | 换景、拾取、点击的回应 | `motion.cjs --strip` |
-| 模型 | `lab.cjs`、`solid.cjs`、`holes.cjs` |
+| 模型 | `lab.cjs`、`solid.cjs`、`holes.cjs`、`fight.cjs` |
 | 界面、文字 | `screens.cjs` |
 
 ## 看图
@@ -50,36 +52,40 @@ python3 -m http.server 8765                                # 在项目的根目�
 |---|---|---|
 | `gate.cjs` | 下面大半的工具一次跑完，一样一行；`WRONG` 是坏了，`READ` 是要逐条看的 | `node gate.cjs --url URL --out shots/gate/` |
 | `accept.py` | 看住验收表：条件锁上不能改，打勾要证据，改过关卡旧勾作废 | `python3 accept.py show accept.json --work game/` |
+| `way.cjs` | 路看不看得清：每个拐角在点它之前露面多少秒；路和周围的颜色差多少；点着的时候镜头每秒转几度；百分号露着几秒；点下去路面闪不闪 | `node way.cjs --url URL` |
+| `pierce.cjs` | 两样东西互相插着、镜头钻进东西里：写成一张表，每条配一张圈出来的图 | `node pierce.cjs --url URL --out shots/pierce_` |
+| `fight.cjs` | 贴在同一层、镜头一动就闪的面 | `node fight.cjs --url URL --out shots/fight_` |
+| `syntax.cjs` | 脚本读不读得懂、合并留下的标记、取不到的文件 | `node syntax.cjs --src game/` |
 | `holes.cjs` | 空心和看穿：背面涂成洋红，什么都没有的地方涂成绿 | `node holes.cjs --url URL --out shots/holes_ [--portrait]` |
 | `solid.cjs` | 没挨着的零件、离地悬着的东西、被拉长的贴图 | `node solid.cjs --url URL` |
 | `playthrough.cjs` | 自动跑到底：0 失误、0 报错、全收集；一下不点必须马上失败 | `node playthrough.cjs --url URL` |
 | `hand.cjs` | 像人一样带误差地打，中途摔、误触，再复活：线画过的地方不许动，不许横滑、倒退，镜头不许抖 | `node hand.cjs --url URL --fall 20,45 --double 25` |
 | `fair.cjs` | 摔得公不公平：每个拐角早点、晚点 0.16 秒，什么都不许碰到；不点的话撞上什么、多远 | `node fair.cjs --url URL` |
-| `same.cjs` | 复活回来的关卡和原来一不一样，差的列出来 | `node same.cjs --url URL --at 12 --play 30` |
+| `same.cjs` | 复活回来的关卡和原来一不一样：一样样比，再一张张比画面（摔一次以后满屏白光，靠它抓） | `node same.cjs --url URL --at 12 --play 30` |
 | `tapcheck.cjs` | 每一下点击，附近有没有东西动、变色、亮起来 | `node tapcheck.cjs --url URL` |
 | `layout.cjs` | 有没有东西压在路上；皇冠标识和百分号有没有浮空、半埋、被线压住；东西有没有悬在边缘外；改前改后谁挪了位置 | `node layout.cjs --url URL --out now.json --with before.json` |
-| `weigh.cjs` | 三角形、绘制次数、显存，最重的那一拍重在哪 | `node weigh.cjs --url URL` |
+| `weigh.cjs` | 三角形、绘制次数、显存，最重的那一拍重在哪；有没有材质用了超过 16 张贴图（在 Windows 和手机上会不画） | `node weigh.cjs --url URL` |
 | `camsim.mjs` | 不开浏览器，一秒扫完全关的镜头 | `node camsim.mjs camera.example.mjs --runs` |
 | `moment.cjs` | 大场面立不立得住：前后各 8 拍排成一条，量前面够不够安静、它多大、在不在正中 | `node moment.cjs --url URL --out shots/m_ --at 72:bowl,120` |
 | `phrases.py` | 歌在哪几拍变样，你换地方的拍排第几 | `python3 phrases.py song.wav chart.json --places 32,64` |
-| `chartcheck.py` | 谱面：间隔、连点、跳的时候有没有点、复活助跑、`stop_beat` 停得对不对、每段密度 | `python3 chartcheck.py chart.json` |
+| `chartcheck.py` | 谱面：哪几下没写踩在什么上（`why`）、间隔、连点、跳的时候有没有点、复活助跑、`stop_beat` 停得对不对、每段密度 | `python3 chartcheck.py chart.json` |
 
 `metrics.js`、`motiondiff.py`、`common.cjs` 是给它们用的。
 
 ## 数字怎么读
 
-- **`lwPct`** 线头处线宽占画面短边的百分比，4–9。**`head`** 线头的位置，竖向 0.45–0.65。
+- **`lwPct`** 线头处线宽占画面短边的百分比，4–9。**`head`** 线头的位置，竖向 0.45–0.65，天占得多的镜头可以到 0.88。
 - **`aheadS`** 前方连续看得见的路有几秒，至少 2；`why` 说明被什么挡住或出了画面；`the line rests` 是线已经停在终点，不算毛病。给东西起名字（`name`），这里才认得出。
 - **`headHiddenBy`** 必须是 `null`，**`hidden2`**（接下来 2 拍被挡的比例）应该是 0。
-- **`things` / `groups`** 很粗略，只和自己的上一版比。
-- **holes** 最大的一块洋红超过画面的 0.05% 才算；细边不算。绿的四面被围住才算窟窿，连着天的只列出来：下面是云海就好，是虚空就不好。换景那一刻被切开的东西也只列出来。两面都画的大东西它看不出，会列名字，要自己看。
-- **glance** 的分数只是提醒：它和十三次盲审对过，屋里大半对得上，满街招牌的那段它没看出来。看图，别看数。
-- **solid** 等线走近了才量每样东西，还没到场的不算。列出来的不全是错：木纹顺着长料拉长是对的，皇冠本来就飘着。逐条看，该修的修，该挂着的写 `userData.hangs = '挂在哪'`。按世界坐标画花纹的着色器它量不了，陡的面要用眼睛看。
-- **tapcheck** 只知道动没动，不知道好不好看；连点时上一下的回应会盖住下一下，用眼睛看。
-- **motiondiff** 0.8 秒内变了的像素：有风的草地约 8%，只有石头的地方约 0.2%。接近 0 就想想该不该有风、水、光在动，别靠乱抖凑数。
+- **holes** 最大的一块洋红超过画面的 0.05% 才算；细边不算。绿的四面被围住才算窟窿，连着天的只列出来：下面是云海就好，是虚空就不好。两面都画的大东西它看不出，会列名字，要自己看。
+- **glance** 的分数只是提醒，看图，别看数。
+- **way** 的颜色差低于 20 就算看不清；路面亮度变 8% 以上算闪（路边的灯亮起来会有五六）。
+- **pierce** 按名字认东西：没起名字的只写 `Mesh`；一整块合成的街、着色器里动的草，它看不出。爬上栏杆的灌木、垂到床沿的毯子是对的，逐条看。
+- **fight** 报的是一片在抢的点，边上零星几个不算。
+- **solid** 等线走近了才量每样东西，还没到场的不算。列出来的不全是错，逐条看：该挂着的写 `userData.hangs = '挂在哪'`。按世界坐标画花纹的它量不了，陡的面要用眼睛看。
+- **tapcheck** 只知道动没动，不知道好不好看。**motiondiff** 是 0.8 秒内变了的像素：有风的草地约 8%，只有石头的地方约 0.2%。
 - **stills** 只拍得到 `end` 以前；最后一幕用 `motion.cjs`。
-- 一次只跑一两个工具，机器忙的时候 `screens.cjs` 会超时。
-- 起步关卡在 4 核无显卡的机器上：一张图约 3 秒，自动跑全程 11 秒，手打一局 12 秒，全部界面 1 分钟。
+- 一次只跑一两个工具，机器忙的时候会超时。起步关卡在 4 核无显卡的机器上，`gate.cjs` 全跑一遍约 8 分钟。
 
 ## 关卡要给工具留什么
 
@@ -95,7 +101,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `line` 装着线的那个组 | hand |
 | `rules`（路线、判定的函数和 `world.hits`，见起步工程 `main.js`） | fair |
 | `reset(beat)` 放回去，站在那一拍 | same |
-| `world`（`blocked()` `flats()` `taken` `places` `root`） | layout |
+| `world`（`blocked()` `flats()` `taken` `places` `root` `answers`） | layout；way 认百分号；pierce 没有它就查整个场景 |
 | `bpm` `gems()` `crowns()` `fails()` `fps()` `ready()` `ignore` `camOverride(v)` | 有更好 |
 
 工具在页面里装了一个假时钟（`window.__clock`）：一步一步推着走，只在要看的那一刻画，所以快，而且每次一样。游戏里的时间只能来自 `performance.now()` 和 `requestAnimationFrame`，用 `setTimeout` 编排的动画会对不上。

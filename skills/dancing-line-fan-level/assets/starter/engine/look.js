@@ -154,8 +154,8 @@ if (uLkShadeK > 0.001) {
 #ifdef LK_LAMPS
 if (uLkLampO.w > 0.0) {
   vec2 lkLu = (vLkW.xz - uLkLampO.xy) / uLkLampO.z + 0.5, lkLe = smoothstep(0.0, 0.04, lkLu) * smoothstep(0.0, 0.04, 1.0 - lkLu);
-  float lkLy = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);       // (what faces up gets most, what stands upright still a good part, the higher the less)
-  reflectedLight.indirectDiffuse += diffuseColor.rgb * texture2D(uLkLampT, lkLu).rgb * (lkLe.x * lkLe.y * (0.62 + 0.38 * lkLy) * (1.0 - 0.9 * smoothstep(2.5, 9.5, vLkW.y)));
+  float lkLy = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);       // (what faces up gets most, what stands upright still a good part, the higher the less; no more than 4: a mistake that lights far too many must not hide the picture)
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * min(texture2D(uLkLampT, lkLu).rgb, vec3(4.0)) * (lkLe.x * lkLe.y * (0.62 + 0.38 * lkLy) * (1.0 - 0.9 * smoothstep(2.5, 9.5, vLkW.y)));
 }
 #endif
 `;

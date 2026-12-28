@@ -62,6 +62,8 @@ function withFlags(url, q) {
   return url + (url.includes('?') ? '&' : '?') + parts.join('&');
 }
 
+// how long a level may take to open, in ms (OPEN_MS=280000 for a big one while others load on the same machine)
+const PATIENCE = +process.env.OPEN_MS || 110000;
 // opens the game; resolves once window.__review is there (an adapter script, if given, builds it)
 async function openGame(browser, url, q, o = {}) {
   const page = await browser.newPage({ viewport: o.viewport || { width: 1280, height: 720 }, deviceScaleFactor: o.scale || 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
@@ -73,10 +75,10 @@ async function openGame(browser, url, q, o = {}) {
   // (an error while the level is built would else be waited for in silence)
   let broke; const broken = new Promise((_, no) => { broke = (e) => no(new Error('the page broke while loading: ' + (e.stack || e.message))); }); broken.catch(() => {}); page.on('pageerror', broke); const until = (p) => Promise.race([p, broken]);
   await page.goto(withFlags(url, q));
-  await until(page.waitForFunction(() => window.__review && window.__review.scene && window.__review.camera, null, { timeout: o.timeout || 110000, polling: 100 }));
+  await until(page.waitForFunction(() => window.__review && window.__review.scene && window.__review.camera, null, { timeout: o.timeout || PATIENCE, polling: 100 }));
   if (o.clock) {        // (no drawing between the pictures we want)
     await page.evaluate(() => { const R = window.__review.renderer; if (!R || R.__own) return; R.__own = R.render.bind(R); R.render = (...a) => { if (window.__clock.draw) R.__own(...a); }; });
-    await until(page.waitForFunction(() => { const V = window.__review, s = V.state ? V.state() : 'play'; return s !== 'load' && s !== 'loading'; }, null, { timeout: 110000, polling: 100 }));
+    await until(page.waitForFunction(() => { const V = window.__review, s = V.state ? V.state() : 'play'; return s !== 'load' && s !== 'loading'; }, null, { timeout: PATIENCE, polling: 100 }));
   }
   page.off('pageerror', broke);
   return { page, errors };

@@ -20,5 +20,5 @@ const INDOOR = { shade: [0.7, 0.62, 1.18], shadeK: 0.9, lift: 0.1, rim: [1.0, 0.
 const OUTDOOR = { shade: [0.66, 0.86, 1.2], shadeK: 0.95, lift: 0.1, rim: [1, 0.92, 0.74], rimK: 0.6, air: 0.1, grain: 0.1, cloud: 0.12, wind: 1, pool: 0.26, dap: 0.62, leak: 0.14, leakC: 0xffe2a4 };
 export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, NIGHT, INDOOR], [6, NIGHT, INDOOR], [28, LAMPS, { ...INDOOR, pool: 0.4 }]] },
-  { id: 'garden', from: 32, early: true, build: garden, frontColour: 0xffeec8, keys: [[32, MORNING, OUTDOOR]] },
+  { id: 'garden', from: 32, early: true, inward: true, build: garden, frontColour: 0xffeec8, keys: [[32, MORNING, OUTDOOR]] },
 ];

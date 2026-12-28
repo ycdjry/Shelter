@@ -24,9 +24,10 @@ export class Windows {
     return canvasTex(128, 256, (g, w, h) => { g.filter = 'blur(1.5px)'; const a = w / cols, b = h / rows; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { g.fillStyle = '#fff'; g.fillRect((i + 0.11) * a, (j + 0.09) * b, a * 0.78, b * 0.82); }
       g.filter = 'blur(4px)'; g.fillStyle = 'rgba(0,0,0,.72)'; for (const s of [0, 1]) g.fillRect(s ? w * (1 - curtain) : -9, -9, w * curtain + 9, h + 18); });
   }
+  // once, when the whole level stands (world.js build), so that rewind.js knows it (see lamps.js)
+  make() { this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.glass(this.L[0]), side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation }), this.L.length); this.mesh.count = 0; this.mesh.frustumCulled = false; this.scene.add(this.mesh); }
   // before each picture. (O: the picture's middle (x, z) and its width; G: how much this holds in the place the line is leaving and in the one it enters)
   draw(r, head, beat) {
-    if (!this.mesh) { this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.glass(this.L[0]), side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation }), this.L.length); this.mesh.frustumCulled = false; this.scene.add(this.mesh); }
     const { mesh, M } = this, e = M.elements, S = LOOK.uLkSunD.value, cell = WIDE / N, x = Math.round((head.x + 14) / cell) * cell, z = Math.round((head.z + 14) / cell) * cell, F = this.W.fronts.findIndex(f => beat < f.q.from + 1.0), at = F < 0 ? this.W.fronts.length : F; let i = 0;
     const has = (p) => this.L.some(l => l.place === p) ? 1 : 0, moving = LOOK.uLkSweep.value.z > 0.5; WINLIGHT.uLkWinG.value.set(has(at), moving ? has(at + 1) : has(at));
     for (const l of this.L) { if (l.place !== at && l.place !== at + 1 || S.x * l.s + S.y * l.c > -0.05) continue;             // (the sun must stand behind it)

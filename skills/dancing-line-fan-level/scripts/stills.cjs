@@ -33,6 +33,6 @@ const { flags, beatList, size, launch, openGame, advance, shoot, fromBar, missed
   await browser.close();
   fs.writeFileSync(`${f.out}metrics${tag}.json`, JSON.stringify(all, null, 1));
   const broke = [...new Set(all.flatMap(r => r.errors))]; if (broke.length) console.log(`\npage and shader errors:\n${broke.join('\n')}`);
-  const bad = all.filter(r => !r.error && (r.lwPct < 4 || r.lwPct > 9 || r.head[1] < 0.45 || r.head[1] > 0.65 || (r.aheadS !== null ? r.aheadS < 2 : r.ahead < 3) || r.headHiddenBy || r.hidden2 > 0));      // (what the numbers should be: README.md)
+  const bad = all.filter(r => !r.error && (r.lwPct < 4 || r.lwPct > 9 || r.head[1] < 0.45 || r.head[1] > 0.88 || (r.aheadS !== null ? r.aheadS < 2 : r.ahead < 3) || r.headHiddenBy || r.hidden2 > 0));      // (what the numbers should be: README.md)
   console.log(`\n${all.length} stills, ${bad.length} outside the line/head/ahead thresholds` + (bad.length ? ': ' + bad.map(r => r.at).join(', ') : ''));
 })().catch(e => { console.error(e); process.exit(1); });

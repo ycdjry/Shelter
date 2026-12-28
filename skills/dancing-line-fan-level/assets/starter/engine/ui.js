@@ -3,12 +3,12 @@
 // alike, one ring for what comes next, words for the rest. Nothing on the picture while playing but the pause sign.
 import { t, apply, setLang, LANG } from './i18n.js';
 import { load, save, saveFile } from './store.js';
-import { pctAt } from './path.js';
+import { pctAt, beatOf } from './path.js';
 import { CHART } from './chart.js';
 
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
-export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
+export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), auto: load('auto', 0), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
 let on = {}, back = 'title', now = 'title';
 
 export function init(calls, music) {
@@ -19,6 +19,8 @@ export function init(calls, music) {
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); songSay(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
+  const plays = () => document.body.classList.toggle('auto', !!SET.auto); seg('auto', () => String(SET.auto), (v) => { SET.auto = +v; save('auto', +v); plays(); on.auto(); }); plays();
+  { const e = $('seek'); e.onpointerdown = () => { seeking = true; }; e.oninput = () => { seeking = true; e.style.setProperty('--p', e.value / 1000); }; e.onchange = () => { seeking = false; e.blur(); on.leap(beatOf(e.value / 10)); }; }
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
   const range = (id, v, f, unit) => { const e = $(id), out = $(id + 'V'), put = () => { out.textContent = e.value + unit; e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min)); }; e.value = v; put(); e.oninput = () => { f(+e.value); put(); }; return (x) => { e.value = x; put(); }; };
   range('vol', Math.round(music.vol * 100), (v) => music.setVolume(v / 100), '');
@@ -33,7 +35,9 @@ function songPick(music) {
   b.onclick = (e) => { e.stopPropagation(); f.click(); };
   f.onchange = async () => { const q = f.files[0]; f.value = ''; if (!q) return; b.textContent = t('songRead'); const bytes = await q.arrayBuffer(), keep = bytes.slice(0); if (await music.use(bytes)) { saveFile(keep); say(); } else { b.textContent = t('song'); $('songNote').textContent = t('songNo'); } };
 }
-let songSay = () => {};
+let songSay = () => {}, seeking = false;
+// the bar under a level that plays itself: there when the mouse comes to the lower edge, and while it is paused; dragged, it goes to that place
+export function where(b) { if (!SET.auto || seeking) return; const v = Math.round(pctAt(b) * 10), e = $('seek'); if (+e.value !== v) { e.value = v; e.style.setProperty('--p', v / 1000); } }
 // how far you came, on the title
 function title() {
   const b = load('best', null), e = $('bestRow'); e.innerHTML = ''; if (!b || !b.pct) return;
@@ -44,17 +48,17 @@ function run(e, pct, got, grow = false) {
   e.className = 'run'; e.innerHTML = '<div class="fill"></div>' + (CHART.crowns || []).map((c, i) => `<i class="${i < got ? 'got' : ''}" style="left:${pctAt(c.beat)}%">${CROWN}</i>`).join('');
   const f = e.firstChild; if (grow) { f.style.width = 0; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = pct + '%'; })); } else { f.style.transition = 'none'; f.style.width = pct + '%'; }
 }
-export function loading(k) { $('loadFill').style.transform = `scaleX(${k})`; if (k >= 1) $('title').classList.add('ready'); }
+export function loading(k) { $('loadFill').style.transform = `scaleX(${k})`; $('loadPct').textContent = Math.floor(k * 100) + '%'; if (k >= 1) $('title').classList.add('ready'); }
 export function show(name) {
   if (name === 'settings') back = now; now = name; document.body.dataset.ui = name;
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') title(); songSay();
 }
 export const at = () => now;
-// r: { pct, crowns, gems, allGems, end, perfect, revived, revive }; if nothing but a revive kept the clear from being perfect, the card says so
+// r: { pct, crowns, gems, allGems, end, why, revive, counts }: why: the word for how it went; counts: may it be the best run
 export function card(r) {
-  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
+  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.end ? t(r.why) : '';
   $('cGems').textContent = r.allGems ? `◆ ${r.gems} / ${r.allGems}` : ''; $('mainT').textContent = t(r.revive ? 'revive' : 'retry'); $('cAgain').hidden = !r.revive;
-  const b = load('best', { pct: 0, crowns: 0 }); if (!r.auto) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
+  const b = load('best', { pct: 0, crowns: 0 }); if (r.counts) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
 }
 export const pauseAt = (pct) => { $('pWhere').textContent = pct + '%'; };
 

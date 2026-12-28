@@ -2,7 +2,7 @@
 
 给 AI 用的美术指导、起步工程和模型库：你出歌、出想法、亲手打点、说哪里不对，Claude、Codex 这样的 AI 照着它帮你做"跳舞的线"（Dancing Line）式的 3D 节奏关卡。
 
-**代码不是壁垒，审美才是。** 它来自一个真的关卡：一位第一次做游戏的制作人和几个 AI，十天、二十二轮返工，122 小节。每一条都做错过、被指出来、改过。
+**代码不是壁垒，审美才是。** 它来自两个真的关卡：一首歌，十天、二十二轮返工；后来是一部动画电影的四首歌，连成一个故事。做的是一位第一次做游戏的制作人和几个 AI，每一条都做错过、被指出来、改过。
 
 | | |
 |---|---|
@@ -13,7 +13,7 @@
 | `templates/` | 项目总说明、每轮对照的清单、反馈记录等 |
 | `scripts/` | 打点页面 `tap.html` 和自查工具 |
 
-有两件事 AI 替不了你：**点要你自己打，好不好看要你说。** 其余的交给它。
+有两件事 AI 替不了你：**点打得顺不顺要你的手和耳朵说，好不好看要你的眼睛说。** 其余的交给它。
 
 ## 怎么装
 
@@ -32,4 +32,4 @@
 
 ## English summary
 
-A skill that lets one person and an AI agent (Claude Code, Codex, others) build a good-looking "Dancing Line" style rhythm level. Code is not the hard part; taste is. Distilled from a real 122-bar web level that went through 22 rounds of review by its maker. It contains art direction with the reasons behind it, scene-by-scene recipes with before and after pictures, a starter level that already runs, a library of self-made models, a page for tapping a chart by hand, project templates and review tools. Two things stay with the human: tapping the chart, and saying what looks wrong. Text is in Chinese. License: MIT.
+A skill that lets one person and an AI agent (Claude Code, Codex, others) build a good-looking "Dancing Line" style rhythm level. Code is not the hard part; taste is. Distilled from two real projects: a 122-bar web level that went through 22 rounds of review by its maker, then four songs of an animated film made into one story. It contains art direction with the reasons behind it, scene-by-scene recipes with before and after pictures, a starter level that already runs, a library of self-made models, a page for tapping a chart by hand, project templates and review tools. Two things stay with the human: whether the chart feels right in the hand, and what looks wrong. Text is in Chinese. License: MIT.
