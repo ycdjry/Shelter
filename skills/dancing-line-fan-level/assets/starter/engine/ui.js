@@ -3,21 +3,23 @@
 // alike, one ring for what comes next, words for the rest. Nothing on the picture while playing but the pause sign.
 import { t, apply, setLang, LANG } from './i18n.js';
 import { load, save, saveFile } from './store.js';
+import { canFill, fill, hold } from './stage.js';
 import { pctAt, beatOf } from './path.js';
 import { CHART } from './chart.js';
 
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
-export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), auto: load('auto', 0), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
+export const SET = { view: load('view', 'wide'), quality: load('quality', 'auto'), guide: load('guide', false), auto: load('auto', 0), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
 let on = {}, back = 'title', now = 'title';
 
 export function init(calls, music) {
   on = calls; apply(); $('hint').textContent = t(coarse ? 'touch' : 'key');
   const go = (id, f) => { $(id).onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); f(); }; };
   go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings'));
-  go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back));
+  go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back)); $('fullBtn').hidden = !canFill; go('fullBtn', () => fill(SET.view));
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); songSay(); });
+  $('viewRow').hidden = !coarse; seg('view', () => SET.view, (v) => { SET.view = v; save('view', v); on.resize(); hold(v); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
   const plays = () => document.body.classList.toggle('auto', !!SET.auto); seg('auto', () => String(SET.auto), (v) => { SET.auto = +v; save('auto', +v); plays(); on.auto(); }); plays();
   { const e = $('seek'); e.onpointerdown = () => { seeking = true; }; e.oninput = () => { seeking = true; e.style.setProperty('--p', e.value / 1000); }; e.onchange = () => { seeking = false; e.blur(); on.leap(beatOf(e.value / 10)); }; }
@@ -48,7 +50,19 @@ function run(e, pct, got, grow = false) {
   e.className = 'run'; e.innerHTML = '<div class="fill"></div>' + (CHART.crowns || []).map((c, i) => `<i class="${i < got ? 'got' : ''}" style="left:${pctAt(c.beat)}%">${CROWN}</i>`).join('');
   const f = e.firstChild; if (grow) { f.style.width = 0; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = pct + '%'; })); } else { f.style.transition = 'none'; f.style.width = pct + '%'; }
 }
-export function loading(k) { $('loadFill').style.transform = `scaleX(${k})`; $('loadPct').textContent = Math.floor(k * 100) + '%'; if (k >= 1) $('title').classList.add('ready'); }
+// Loading: k is how much is really done. What is shown never stands still and never jumps: it runs after k at the pace this device needed last time,
+// at most a little ahead of it (then slower and slower, but on), and it only comes to 100 when all is there. The light that runs along the
+// bar is moved by the browser itself, so it goes on also while the page is busy.
+const LOAD = { k: 0, p: 0, t: 0, t0: performance.now(), secs: load('loadSecs', coarse ? 16 : 8) };
+export function loading(k) {
+  if (k > LOAD.k) LOAD.k = k; if (!LOAD.t) { LOAD.t = performance.now(); requestAnimationFrame(creep); }
+  if (k >= 1) { save('loadSecs', Math.min(60, Math.max(2, (performance.now() - LOAD.t0) / 1000))); LOAD.p = 1; put(); $('title').classList.add('ready'); }
+}
+const put = () => { $('loadFill').style.transform = `scaleX(${LOAD.p})`; $('loadPct').textContent = Math.floor(LOAD.p * 100) + '%'; };
+function creep(now) {
+  if (LOAD.p >= 1) return; const dt = Math.min(0.25, Math.max(0, now - LOAD.t) / 1000), pace = 1 / LOAD.secs, ahead = LOAD.p - LOAD.k; LOAD.t = now;
+  LOAD.p = Math.min(0.99, LOAD.p + dt * (ahead < 0 ? pace * Math.min(4, 1 - ahead * 12) : pace * Math.max(0.12, 0.8 - ahead * 6) * Math.min(1, (1 - LOAD.p) * 4))); put(); requestAnimationFrame(creep);
+}
 export function show(name) {
   if (name === 'settings') back = now; now = name; document.body.dataset.ui = name;
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') title(); songSay();

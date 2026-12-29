@@ -43,6 +43,7 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 | `engine/two.js` | 第二根线、换颜色的数据 |
 | `engine/camera.js` `shots.js` | 镜头；六种现成的看法 |
 | `engine/pickups.js` `signs.js` `ui.js` `i18n.js` | 钻石和皇冠、百分号、界面、文字 |
+| `engine/stage.js` | 舞台：默认横屏，竖拿的手机整个转过来；全屏。要宽高问 `stage`，样式里写 `cqw` `cqh`，不写 `vw` `vh` |
 | `engine/audio.js` | 时钟：画面永远跟着声音走 |
 | `engine/rewind.js` | 复活时把关卡放回去，不重建 |
 | `engine/cull.js` `stream.js` `pack.js` `warm.js` | 只画看得见的、提前送进显卡、压小、预热 |

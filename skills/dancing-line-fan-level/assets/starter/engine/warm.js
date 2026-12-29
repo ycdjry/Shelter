@@ -19,7 +19,7 @@ function kinds(scene, culler) {
 }
 
 // build every program, with the number of clipping planes it is going to be drawn with
-export function compileAll(renderer, scene, cam, culler = null, onStep = null) {
+export async function compileAll(renderer, scene, cam, culler = null, onStep = null) {
   const by = new Map(), all = kinds(scene, culler), one = new Set();
   for (const o of all) for (const m of [].concat(o.material)) {
     const n = m.clippingPlanes && (!m.isShaderMaterial || m.clipping) ? m.clippingPlanes.length : 0, k = m.id + '|' + (o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0);
@@ -30,8 +30,10 @@ export function compileAll(renderer, scene, cam, culler = null, onStep = null) {
   renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt);
   for (const [n, list] of by) {
     // (three.js counts a program's planes from the last picture drawn: draw an empty one with that many)
-    renderer.clippingPlanes = Array.from({ length: n }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6)); renderer.render(none, cam);
-    renderer.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, cam, scene);
+    renderer.clippingPlanes = Array.from({ length: n }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6));
+    for (let i = 0; i < list.length; i += 6) {          // (a few at a time: the loading bar moves in between)
+      renderer.setRenderTarget(rt); renderer.render(none, cam); renderer.compile({ traverse: f => list.slice(i, i + 6).forEach(f), traverseVisible() {} }, cam, scene); await new Promise(r => setTimeout(r, 0));
+    }
   }
   renderer.clippingPlanes = was; renderer.render(none, cam); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; rt.dispose();
   return new Promise(done => {
@@ -44,7 +46,7 @@ export function compileAll(renderer, scene, cam, culler = null, onStep = null) {
   });
 }
 
-// every kind of thing is really drawn once, a few hundred a frame, into a tiny target of the same kind the game draws
+// every kind of thing is really drawn once, a few a frame, into a tiny target of the same kind the game draws
 // into, hidden things included; what was hidden is hidden again at once. After it no program is left to build.
 // (one thing for each program is enough, the one with the least to send; the shapes and pictures of all the others go to
 // the card a little at a time, the near ones first: stream.js)
@@ -58,7 +60,7 @@ function samples(renderer, scene, culler) {
   }
   return [...by.values()].map(e => e[0]);
 }
-export function warmUp(renderer, scene, culler = null, per = 260, onStep = null) {   // (onStep(k): how far it is, 0-1, for the loading bar)
+export function warmUp(renderer, scene, culler = null, per = 12, onStep = null) {   // (onStep(k): how far it is, 0-1, for the loading bar)
   return new Promise((done) => {
     const L = 31, all = samples(renderer, scene, culler), lights = [], root = culler ? culler.root : null;
     scene.traverse(o => { if (o.isLight) lights.push(o); });

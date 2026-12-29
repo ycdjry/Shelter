@@ -12,7 +12,7 @@ window.__reviewMetrics = function (opts = {}) {
   const MINPX = opts.minPx || 16;      // smaller than this on screen (radius, px): not counted
   const FAR = opts.far || 80;          // further than this from the camera: not counted
   const LINK = opts.link || 1.5;       // things with less than this (metres) between them belong to one group
-  const W = innerWidth, H = innerHeight, short = Math.min(W, H);
+  const W = R.stage ? R.stage.w : innerWidth, H = R.stage ? R.stage.h : innerHeight, short = Math.min(W, H);
   camera.updateMatrixWorld(); scene.updateMatrixWorld();
   const v = new THREE.Vector3();
   const proj = (x, y, z) => { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, inn: Math.abs(v.x) <= 0.97 && Math.abs(v.y) <= 0.97 && v.z < 1 && v.z > -1 }; };

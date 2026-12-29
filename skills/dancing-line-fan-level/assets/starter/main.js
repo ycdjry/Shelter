@@ -23,6 +23,7 @@ import { Stream } from './engine/stream.js';
 import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
 import * as ui from './engine/ui.js';
+import { stage, fit } from './engine/stage.js';
 import { LEVEL } from './level/level.js';
 import { PLACES } from './level/places.js';
 
@@ -39,7 +40,7 @@ const NEAR = 2, SLIPS = 10;
 
 // ---------------------------------------------------------------- the picture
 const SET = ui.SET; if (Q.has('auto') || AT !== null) SET.auto = +Q.get('auto') || SET.auto || 1;      // (SET.auto: 0, or the speed at which the level plays itself. Never locked: people want to watch, and so do you)
-const coarse = matchMedia('(pointer: coarse)').matches, low = () => SET.quality === 'low' || (SET.quality === 'auto' && coarse && (navigator.deviceMemory || 8) <= 3);
+fit(SET.view); const coarse = matchMedia('(pointer: coarse)').matches, low = () => SET.quality === 'low' || (SET.quality === 'auto' && coarse && (navigator.deviceMemory || 8) <= 3);
 const canvas = document.getElementById('cv'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.localClippingEnabled = true; renderer.shadowMap.enabled = !low(); renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;             // (engine/post.js does both)
@@ -47,10 +48,10 @@ if (!Q.has('debug')) renderer.debug.checkShaderErrors = false;                  
 const post = new Post(renderer), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(44, 1, 0.5, 500); LOOKCFG.low = low(); post.useAO = !low() && !(coarse && SET.quality === 'auto');
 // sharpness, in dots for each unit of the page: 2 on a computer, 2.5 on a phone, less on very big windows; the keeper (govern)
 // may take some of it away. What is on a phone's screen is always as fine as the screen itself: post.js enlarges and sharpens
-const STEPS = [1, 0.85, 0.72, 0.6, 0.5], E60 = 1000 / 60, E30 = 1000 / 30, phone = coarse && Math.min(innerWidth, innerHeight) < 500, most = (n) => Math.sqrt(n / Math.max(1, innerWidth * innerHeight));
+const STEPS = [1, 0.85, 0.72, 0.6, 0.5], E60 = 1000 / 60, E30 = 1000 / 30, phone = coarse && Math.min(innerWidth, innerHeight) < 500, most = (n) => Math.sqrt(n / Math.max(1, stage.w * stage.h));
 const GOV = { on: !Q.has('fixed') && AT === null, i: 0, cap: 0, ts: [], good: 0, skip: 40, trial: null, shut: false, top: 0 }, turned = { gaps: [], T: E60, last: 0 };
 function resize() {
-  const w = innerWidth, h = innerHeight, q = SET.quality, want = q === 'low' || low() ? (phone ? 1.25 : 1) : q === 'high' ? (phone ? 3.5 : 2) : Math.min(phone ? 2.5 : 2, most(phone ? 2.4e6 : 5e6));
+  still = 0; fit(SET.view); const w = stage.w, h = stage.h, q = SET.quality, want = q === 'low' || low() ? (phone ? 1.25 : 1) : q === 'high' ? (phone ? 3.5 : 2) : Math.min(phone ? 2.5 : 2, most(phone ? 2.4e6 : 5e6));
   const pr = Math.min(devicePixelRatio, want) * STEPS[GOV.i], out = phone ? Math.max(pr, Math.min(devicePixelRatio, most(4.8e6))) : pr;
   if (renderer.getPixelRatio() !== out) renderer.setPixelRatio(out); if (canvas.width !== Math.floor(w * out) || canvas.height !== Math.floor(h * out)) renderer.setSize(w, h, false);        // (setting it empties the screen: only when it changes)
   post.resize(Math.round(w * pr), Math.round(h * pr), canvas.width, canvas.height); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -179,7 +180,7 @@ function collect(b) {
 // ---------------------------------------------------------------- the camera (engine/camera.js says where)
 const C = { f: null, y: 0, hero: 1, pose: { p: [0, 0, 0], t: [0, 0, 0], fov: 44 }, over: null }, _f = {};
 function aim(b, dt) {
-  const tall = innerHeight > innerWidth, o = C.pose; focusAt(b, tall, _f); if (!C.f) { C.f = { ..._f }; C.y = R.head.y || 0; }
+  const tall = stage.h > stage.w, o = C.pose; focusAt(b, tall, _f); if (!C.f) { C.f = { ..._f }; C.y = R.head.y || 0; }
   if (R.alive) { C.f.x = _f.x; C.f.z = _f.z; } else { const k = 1 - Math.exp(-dt * 2), s = 2.4; C.f.x += (R.head.x + s - C.f.x) * k; C.f.z += (R.head.z + s - C.f.z) * k; }
   C.y += ((hopAt(b) ? C.y : R.head.y || 0) - C.y) * (1 - Math.exp(-dt * 6)); poseAt(C.f, C.y, b, tall, o);
   C.hero = heroAt(b); if (C.hero > 0) { const t = SET.calm ? 0 : performance.now() / 1000; heroPose(o, b, tall, [Math.sin(t * 0.23) * 0.2, Math.sin(t * 0.17) * 0.1, Math.cos(t * 0.2) * 0.25]); }
@@ -223,20 +224,21 @@ addEventListener('keydown', (e) => {
 addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
+// (each piece of the work is short, so that the number and the bar can go on moving in between)
 const breathe = () => new Promise(r => setTimeout(r, 0));
 async function load() {
-  ui.init({ pause, resume, again, home, next, auto, leap, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); const tune = music.prepare();
+  ui.init({ pause, resume, again, home, next, auto, leap, quality: () => { GOV.i = GOV.cap = 0; resize(); }, resize }, music); resize(); ui.show('title'); const tune = music.prepare();
   let t = performance.now(); for (const k of world.build()) if (performance.now() - t > 24) { ui.loading(0.5 * k); await breathe(); t = performance.now(); }
   for (const _ of pack(world.root)) await breathe();
   world.update(START, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); for (const _ of rewind.take()) await breathe(); culler.mark();
   stream = new Stream(renderer, culler, START, END); newRun(fresh()); scene.updateMatrixWorld();
-  await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
+  await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 12, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(START, 0, R.head); aim(START, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
   music.setRate(SET.auto || 1); set('title'); ui.loading(1); canvas.classList.add('on'); requestAnimationFrame(frame); if (SET.auto && (AT !== null || Q.has('go'))) play();
 }
 
 window.__review = {
-  THREE, scene, camera: cam, renderer, world, music, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g)],
+  THREE, scene, camera: cam, stage, renderer, world, music, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g)],
   beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = lineAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, tally: () => ({ off: R.off, slips: R.slips, auto: R.auto }), leap, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
   run: () => R, guide: () => guide, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, missed: () => world.missed, rules: { P, LASTC, Steer, hopAt, yAt, distToPath, STRAY },

@@ -38,7 +38,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `glance.cjs` | 全关的灰色小图：线是不是第一眼（红框是最抢眼的别处）；画面是不是被白雾洗淡、白得什么都没有；顺便查黑块（NaN） | `node glance.cjs --url URL --out shots/g_` |
 | `motion.cjs` | 一小段连成一排小图（`--cols` 一行几张，`--keep` 留下单张）；或者量没有点击时世界动不动 | `node motion.cjs --url URL --strip 31-33.5:0.1 --out shots/front` |
 | `lab.cjs` | 单个模型：正面、镜头的高度、近看，加尺寸和三角形数 | `node lab.cjs --url http://localhost:8765/ --ids armchair --out shots/lab` |
-| `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、按钮被别的东西盖住点不到、标题的字压在线头上、点空白处会不会误继续 | `node screens.cjs --url URL --out shots/ui_` |
+| `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、按钮被别的东西盖住点不到、标题的字压在线头上、点空白处会不会误继续；竖的手机看到的是转成横的画面，加 `--view tall` 查竖屏 | `node screens.cjs --url URL --out shots/ui_` |
 | `sheet.py` | 多张图拼成一张 | `python3 sheet.py out.jpg *.jpg --cols 4` |
 | `beforeafter.py` | 改前改后并排 | `python3 beforeafter.py out.jpg old/a_ new/a_ "12:卧室,80:峡谷"` |
 | `blind.py` | 把新旧、或者我们的和原作的打乱，只标 A、B，给评审看 | `python3 blind.py out.jpg old/a_32.jpg new/a_32.jpg` |

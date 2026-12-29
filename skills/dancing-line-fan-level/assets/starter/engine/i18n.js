@@ -22,6 +22,7 @@ const W = {
   delayNote: ['用蓝牙耳机，或者总觉得点了却算晚，就往右调。', 'With wireless headphones, or if your taps keep counting as late, move it right.'],
   measure: ['跟着点 8 下，自动测', 'Tap along 8 times to measure it'], measuring: ['听到“嘀”就点这里', 'Tap here on every beep'], few: ['没测准，再来一次', 'Not steady enough, try again'], measured: ['测好了：{v} 毫秒', 'Measured: {v} ms'],
   quality: ['画质', 'Picture'], auto: ['自动', 'Auto'], high: ['高', 'High'], low: ['低', 'Low'],
+  view:    ['画面方向', 'Screen'], wide: ['横屏', 'Wide'], tall: ['竖屏', 'Upright'], full: ['全屏', 'Full screen'],
   autoplay: ['自动演示', 'Plays itself'], off: ['关', 'Off'], bar: ['演示到哪里', 'Place in the song'],
   guide:   ['引导线', 'Guide line'], calm: ['减少闪光', 'Fewer flashes'],
 };
