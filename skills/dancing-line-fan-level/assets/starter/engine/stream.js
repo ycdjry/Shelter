@@ -54,6 +54,8 @@ export class Stream {
     this.done = [];
     for (const [g, u] of geos) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, g, strips: this.cuts && this.cuts.get(g) });
   }
+  // the beat a thing is first needed at (what stands in no list, the line, the sky, is needed from the start)
+  first(o) { for (let p = o; p; p = p.parent) { const q = this.culler.rec.get(p); if (q && q.item) return q.item.b0; } return -Infinity; }
   // the pictures of everything, once the programs are built
   learn() {
     const texs = this.pics = new Map(), prop = this.renderer.properties;

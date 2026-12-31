@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Is a fall always fair? Every corner taken too early or too late by as much as still counts, the rest on time: the line
-// must touch nothing. And every corner missed: what does it run into, and after how many metres? Where nothing hard
-// stands (flowers are soft), it runs on until it has clearly left the way; better is something straight ahead to hit.
+// must touch nothing. And every corner missed: does it end at once, against something hard or at the limit beside the way?
 //   node fair.cjs --url URL [--ms 60,110,160]
 // Needs __review.rules (main.js of the starter): the route, the line and world.hits, run dry, without a picture.
 const { flags, launch, openGame } = require('./common.cjs');
@@ -21,6 +20,6 @@ const { flags, launch, openGame } = require('./common.cjs');
   }, f.ms.split(',').map(Number));
   await browser.close(); let bad = 0; for (const k of Object.keys(R.off).sort((a, b) => a - b)) { bad += R.off[k].length; console.log(`${k} ms: ${R.off[k].length ? R.off[k].join('; ') : 'touches nothing'}`); }
   console.log(`${R.solid} solid things; nearest to the way: ${R.near.map(n => `${n[1]} ${n[0]} m (at ${n[2]}, ${n[3]})`).join(', ')}`);
-  const none = R.miss.filter(m => !m[1]); console.log(`missed corners: ${R.miss.length - none.length} of ${R.miss.length} run into something, after ${Math.max(...R.miss.filter(m => m[1]).map(m => m[2]), 0)} m at most`); if (none.length) console.log(`nothing hard straight ahead of the corners at beats ${none.map(m => m[0]).join(', ')}`);
-  console.log(`${bad} unfair falls, ${none.length} corners with nothing ahead`); process.exit(bad ? 1 : 0);
+  const none = R.miss.filter(m => m[2] >= 40); console.log(`missed corners: ${R.miss.filter(m => m[1]).length} of ${R.miss.length} run into something, the others end beside the way; after ${Math.max(...R.miss.map(m => m[2]))} m at most`); if (none.length) console.log(`it never ends after the corners at beats ${none.map(m => m[0]).join(', ')}`);
+  console.log(`${bad} unfair falls, ${none.length} corners after which it never ends`); process.exit(bad + none.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

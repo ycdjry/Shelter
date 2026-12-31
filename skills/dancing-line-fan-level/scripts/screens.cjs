@@ -2,14 +2,14 @@
 // The screens (title, settings, pause, result) at six sizes and in every language: a picture of each, and what can be
 // measured: a button smaller than a fingertip, something outside the picture, two things on top of each other, cut words, words on the line's head,
 // a button something else lies over (a real tap would miss it), a pause or a card that a tap beside the buttons makes go on.
-//   node screens.cjs --url URL --out shots/ui_ [--langs zh,en] [--sizes 1280x720,390x844] [--only card] [--view tall]
+//   node screens.cjs --url URL --out shots/ui_ [--langs zh,en,ja] [--sizes 1280x720,390x844] [--only card] [--view tall]
 // A phone's upright sizes show the wide picture lying on its side, as the players get it; --view tall: the upright one.
 // Written for the starter's page (assets/starter/index.html); in another game change STEPS.
 const { flags, size, launch, openGame, settle, state, advance, ensureDir } = require('./common.cjs'); const path = require('path'), { execFileSync } = require('child_process');
 const SIZES = '1280x720,960x540,1440x900,390x844,360x640,844x390';
 const STEPS = { title: async () => {}, settings: async (p) => { await p.evaluate(() => document.getElementById('tSet').click()); }, play: async (p) => { await p.evaluate(() => document.getElementById('sBack').click()); await p.keyboard.press('f'); await settle(p); await advance(p, 1); }, pause: async (p) => { await p.keyboard.press('p'); }, card: async (p) => { await p.locator('#goOn').click(); await settle(p); for (let i = 0; i < 12; i++) { await p.evaluate(() => { for (let k = 0; k < 40; k++) window.__clock.step(33); }); await settle(p); } } };
 (async () => {
-  const f = flags(process.argv.slice(2), { langs: 'zh,en', sizes: SIZES }); if (!f.url || !f.out) { console.error('usage: node screens.cjs --url URL --out prefix'); process.exit(2); }
+  const f = flags(process.argv.slice(2), { langs: 'zh,en,ja', sizes: SIZES }); if (!f.url || !f.out) { console.error('usage: node screens.cjs --url URL --out prefix'); process.exit(2); }
   ensureDir(f.out); const browser = await launch(), files = {}; let bad = 0;
   // one page for each language and kind of device; it goes through the screens once and is resized at each
   const phone = (sz) => { const v = size(sz); return Math.min(v.width, v.height) < 500; }, jobs = f.langs.split(',').flatMap(lang => [true, false].map(touch => ({ lang, touch, L: f.sizes.split(',').filter(sz => phone(sz) === touch) }))).filter(j => j.L.length);

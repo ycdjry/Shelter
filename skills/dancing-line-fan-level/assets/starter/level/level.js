@@ -3,7 +3,7 @@
 import { shot } from '../engine/shots.js';
 
 export const LEVEL = {
-  id: 'lamplight', title: { zh: '点灯', en: 'Lamplight' }, sub: { zh: '跟着节拍点击转弯', en: 'Tap on the beat to turn' },
+  id: 'lamplight', title: { zh: '点灯', en: 'Lamplight', ja: 'あかり' }, sub: { zh: '跟着节拍点击转弯', en: 'Tap on the beat to turn', ja: 'リズムに合わせてタップで曲がる' },
   line: 0xff9fc2,
   // the title's own view, in metres from where the line starts: low and close, among the things of the first place
   hero: { wide: { p: [-9, 3.4, -6.5], t: [6, 2.4, 11], fov: 42 }, tall: { p: [-9, 4.2, -6.5], t: [6, 3.2, 3.6], fov: 62 } },

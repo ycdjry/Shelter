@@ -42,13 +42,16 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 | `engine/mirror.js` | 湿地上的倒影 |
 | `engine/two.js` | 第二根线、换颜色的数据 |
 | `engine/camera.js` `shots.js` | 镜头；六种现成的看法 |
-| `engine/pickups.js` `signs.js` `ui.js` `i18n.js` | 钻石和皇冠、百分号、界面、文字 |
+| `engine/pickups.js` `signs.js` `ui.js` `i18n.js` | 钻石和皇冠、百分号、界面、中英日三种文字 |
 | `engine/stage.js` | 舞台：默认横屏，竖拿的手机整个转过来；全屏。要宽高问 `stage`，样式里写 `cqw` `cqh`，不写 `vw` `vh` |
 | `engine/audio.js` | 时钟：画面永远跟着声音走 |
 | `engine/rewind.js` | 复活时把关卡放回去，不重建 |
 | `engine/cull.js` `stream.js` `pack.js` `warm.js` | 只画看得见的、提前送进显卡、压小、预热 |
+| `engine/waits.js` | 有尽头的等待，会重新要的下载 |
 
-自动演示在设置里，谁都能开，0.5 到 2 倍速；开着时鼠标移到画面底边，进度条就出来，能拖。演示不计纪录。完美通关的尺子是 `main.js` 的 `NEAR`（离路几米）和 `SLIPS`（多点几下）。
+自动演示在设置里，谁都能开，0.5 到 2 倍速；开着时鼠标移到画面底边，进度条就出来，能拖。演示不计纪录。离路几米算摔是 `main.js` 的 `STRAY`；完美通关只看没断过、皇冠齐、钻石齐。
+
+打开以后最多 10 秒（`HOLD`）出开场画面，没做完的在它后面接着做。你加了要等的东西，用 `waits.js` 给它一个尽头，再在 `scripts/faults.cjs` 里加一行把它弄坏。
 
 ## 七条容易踩的
 
@@ -66,6 +69,6 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 
 ## 网址参数
 
-`?mute` 不出声，`?auto` 自己跑（`?auto=2` 是两倍速），`?from=9` 从第 9 小节，`?at=40` 停在第 40 拍，`?fixed` 不自动降画质，`?guide` 开着引导线，`?debug` 报着色器错误。自查工具靠它们和 `window.__review`（`scripts/README.md`）。
+`?mute` 不出声，`?auto` 自己跑（`?auto=2` 是两倍速），`?from=9` 从第 9 小节，`?at=40` 停在第 40 拍，`?fixed` 不自动降画质，也不赶那 10 秒，`?guide` 开着引导线，`?debug` 报着色器错误。自查工具靠它们和 `window.__review`（`scripts/README.md`）。
 
 字体 Jost（SIL OFL）和 Three.js（MIT）的许可在 `vendor/`。

@@ -10,7 +10,7 @@
   @font-face { font-family: Jost; src: url(vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
   :root { --pink: #ff7ab8; --run: linear-gradient(90deg, #ff5fa2, #ffb3d1); --night: 24,16,42; --soft: rgba(255,255,255,.74);
     --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
-    --text: Jost, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+    --text: Jost, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
   html, body { margin: 0; height: 100%; background: #251c3a; color: #fff; font: 400 15px/1.5 var(--text); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
   button, input { font: inherit; color: inherit; letter-spacing: inherit; } button { background: none; border: 0; padding: 0; cursor: pointer; } [hidden] { display: none !important; } p { margin: 0; }
   :focus { outline: none; } :focus-visible { outline: 1px solid var(--pink); outline-offset: 4px; border-radius: 8px; }
@@ -30,10 +30,10 @@
   #title { justify-content: flex-start; padding-top: calc(var(--st) + 15cqh); background: linear-gradient(180deg, rgba(var(--night),.42), transparent 42%, transparent 58%, rgba(var(--night),.62)); }
   h1 { margin: 0; font: 200 clamp(46px, 6.6cqw, 92px)/1.1 var(--text); letter-spacing: .34em; margin-right: -.34em; } html[lang=en] h1 { letter-spacing: .14em; margin-right: -.14em; } .sub { margin-top: 18px; letter-spacing: .14em; }
   #dock { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 20px); display: grid; justify-items: center; align-items: end; } #dock > * { grid-area: 1 / 1; transition: opacity .6s; display: flex; flex-direction: column; align-items: center; }
-  #loadBox { gap: 22px; padding-bottom: 60px; } #loadBox .run { overflow: hidden; } #loadBox .run::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); animation: gleam 1.7s linear infinite; } @keyframes gleam { from { transform: translateX(-70%); } to { transform: translateX(70%); } } #loadFill { width: 100%; transform: scaleX(.02); transform-origin: 0 50%; transition: transform .4s ease-out; } .ready #loadBox { opacity: 0; } #title:not(.ready) #menu { opacity: 0; visibility: hidden; }
+  #loadBox { gap: 22px; padding-bottom: 60px; } #loadBox .run { overflow: hidden; } #loadBox .run::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); animation: gleam 1.7s linear infinite; } @keyframes gleam { from { transform: translateX(-70%); } to { transform: translateX(70%); } } #loadFill { width: 100%; transform: scaleX(.02); transform-origin: 0 50%; transition: transform .4s ease-out; } .ready #loadBox { opacity: 0; visibility: hidden; } #title:not(.ready) #menu { opacity: 0; visibility: hidden; }
   #hint { font-size: 17px; letter-spacing: .16em; animation: breathe 3s ease-in-out infinite; } @keyframes breathe { 50% { opacity: .5; } } #bestRow { display: flex; flex-direction: column; align-items: center; gap: 12px; } #bestRow:not(:empty) { padding: 46px 0 6px; } #song { margin-top: 10px; } #songNote { max-width: 420px; min-height: 20px; } #tSet { position: fixed; top: calc(var(--st) + 10px); right: calc(var(--sr) + 10px); }
   #pauseBtn { position: fixed; top: calc(var(--st) + 10px); right: calc(var(--sr) + 10px); width: 48px; height: 48px; opacity: .86; filter: drop-shadow(0 0 4px rgba(var(--night),.6)); } #pauseBtn::before, #pauseBtn::after { content: ''; position: absolute; top: 16px; width: 2px; height: 16px; border-radius: 1px; background: #fff; } #pauseBtn::before { left: 19px; } #pauseBtn::after { right: 19px; } body:not([data-ui=play]) #pauseBtn { display: none; }
-  #fullBtn { position: fixed; top: calc(var(--st) + 10px); left: calc(var(--sl) + 10px); width: 48px; height: 48px; opacity: .86; filter: drop-shadow(0 0 4px rgba(var(--night),.6)); z-index: 1; } #fullBtn svg { width: 18px; margin: auto; display: block; fill: none; stroke: #fff; stroke-width: 1.6; } body[data-ui=settings] #fullBtn { display: none; }
+  #fullBtn { position: fixed; top: calc(var(--st) + 10px); left: calc(var(--sl) + 10px); width: 48px; height: 48px; opacity: .86; filter: drop-shadow(0 0 4px rgba(var(--night),.6)); z-index: 1; } #fullBtn svg { width: 18px; margin: auto; display: block; fill: none; stroke: #fff; stroke-width: 1.6; } body[data-ui=settings] #fullBtn { display: none; } #fullTip { position: fixed; top: calc(var(--st) + 20px); left: calc(var(--sl) + 60px); padding: 3px 12px; border-radius: 14px; background: rgba(var(--night),.72); font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; } #title.ready ~ #fullBtn:not([hidden]) + #fullTip { animation: tip 3.4s; } body:not([data-ui=title]) #fullTip { display: none; } @keyframes tip { 8%, 88% { opacity: 1; } }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--sb) + 92px); display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity .3s; } body.auto[data-ui=play] #bar, body.auto[data-ui=pause] #bar { display: flex; } #bar:hover, #bar:focus-within, body[data-ui=pause] #bar { opacity: 1; } @media (pointer: coarse) { body[data-ui=play] #bar { pointer-events: none; } } #seek { width: min(760px, 84cqw); }
   #pause, #card { background: radial-gradient(ellipse at 50% 48%, rgba(var(--night),.64), rgba(var(--night),.38) 80%); transition-duration: .3s; }
   .big { font-weight: 200; font-size: 44px; line-height: 1.1; letter-spacing: .24em; margin-right: -.24em; } html[lang=en] .big { letter-spacing: .08em; margin-right: -.08em; } #pWhere { margin: 16px 0 34px; font-weight: 300; }
@@ -56,7 +56,7 @@
 <div id="title" class="layer">
   <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
   <div id="dock">
-    <div id="loadBox"><span id="loadPct"></span><div class="run"><div id="loadFill" class="fill"></div></div></div>
+    <div id="loadBox"><span id="loadPct"></span><div class="run"><div id="loadFill" class="fill"></div></div><button id="anew" class="word" hidden></button></div>
     <div id="menu"><p id="hint"></p><div id="bestRow"></div><button id="song" class="word" hidden></button><p id="songNote" class="note" hidden></p><input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav" hidden><button id="tSet" class="word" data-t="settings"></button></div>
   </div>
 </div>
@@ -72,7 +72,7 @@
 </div>
 <div id="settings" class="layer off"><div id="sheet">
   <div class="head"><button id="sBack" data-label="back"><svg viewBox="0 0 22 22"><path d="M14 3 6 11l8 8"/></svg></button><span data-t="settings"></span></div>
-  <div class="row"><span data-t="lang"></span><div class="seg" id="lang"><button data-v="zh">中文</button><button data-v="en">English</button></div></div>
+  <div class="row"><span data-t="lang"></span><div class="seg" id="lang"><button data-v="zh">中文</button><button data-v="en">English</button><button data-v="ja">日本語</button></div></div>
   <div class="slide"><div><label for="vol" data-t="volume"></label><span id="volV"></span></div><input id="vol" type="range" min="0" max="100"></div>
   <div class="slide"><div><label for="lat" data-t="delay"></label><span id="latV"></span></div><input id="lat" type="range" min="-100" max="400" step="5"><p class="note" data-t="delayNote"></p><button id="measure" data-t="measure"></button></div>
   <div class="row" id="viewRow"><span data-t="view"></span><div class="seg" id="view"><button data-v="wide" data-t="wide"></button><button data-v="tall" data-t="tall"></button></div></div>
@@ -81,9 +81,16 @@
   <div class="row"><span data-t="guide"></span><button id="guide" class="tog" data-label="guide"></button></div>
   <div class="row"><span data-t="calm"></span><button id="calm" class="tog" data-label="calm"></button></div>
 </div></div>
-<button id="fullBtn" data-label="full" hidden><svg viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button>
+<button id="fullBtn" data-label="full" hidden><svg viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button><span id="fullTip" data-t="fullTip"></span>
 <button id="pauseBtn" data-label="pause"></button>
 <div id="bar"><input id="seek" type="range" min="0" max="1000" value="0" data-label="bar"></div>
-<script type="module" src="main.js"></script>
+<script>
+  // The one clock that hangs on nothing else: if the level breaks while it loads, the page tries once more by itself; if that fails too, or after 45 seconds, the player gets a button.
+  // (here, and not in i18n.js, because that may be the file that did not come)
+  const again = document.getElementById('anew'), offer = () => { if (document.querySelector('#title.ready') && document.body.dataset.lost !== '1') return; again.textContent = { zh: '重新打开', ja: 'もう一度開く' }[(navigator.language || '').slice(0, 2)] || 'Open it again'; again.hidden = false; };
+  again.onclick = () => location.reload(); setTimeout(offer, 45000);
+  function anew() { let n = 0; try { n = +sessionStorage.anew || 0; sessionStorage.anew = n + 1; } catch { n = 1; } if (n < 1) location.reload(); else { document.body.dataset.lost = 1; document.body.dataset.ui = 'title'; for (const e of document.querySelectorAll('.layer')) { const off = e.id !== 'title'; e.classList.toggle('off', off); e.inert = off; } document.getElementById('title').classList.remove('ready'); offer(); } }
+</script>
+<script type="module" src="main.js" onerror="anew()"></script>
 </body>
 </html>

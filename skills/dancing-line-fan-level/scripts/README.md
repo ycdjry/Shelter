@@ -29,6 +29,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | 换景、拾取、点击的回应 | `motion.cjs --strip` |
 | 模型 | `lab.cjs`、`solid.cjs`、`holes.cjs`、`fight.cjs` |
 | 界面、文字 | `screens.cjs` |
+| 加载、换库、发布之前 | `faults.cjs`，单独跑 |
 
 ## 看图
 
@@ -51,6 +52,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | 工具 | 查什么 | 用法 |
 |---|---|---|
 | `gate.cjs` | 下面大半的工具一次跑完，一样一行；`WRONG` 是坏了，`READ` 是要逐条看的 | `node gate.cjs --url URL --out shots/gate/` |
+| `faults.cjs` | 开场的十种坏法（歌不来、显卡不答话、显卡被收走、少一个文件……）：开场画面还出不出，点一下还走不走。量真的时间，别和别的一起跑 | `node faults.cjs --url URL` |
 | `accept.py` | 看住验收表：条件锁上不能改，打勾要证据，改过关卡旧勾作废 | `python3 accept.py show accept.json --work game/` |
 | `way.cjs` | 路看不看得清：每个拐角在点它之前露面多少秒；路和周围的颜色差多少；点着的时候镜头每秒转几度；百分号露着几秒；点下去路面闪不闪 | `node way.cjs --url URL` |
 | `pierce.cjs` | 两样东西互相插着、镜头钻进东西里：写成一张表，每条配一张圈出来的图 | `node pierce.cjs --url URL --out shots/pierce_` |

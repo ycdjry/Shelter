@@ -3,6 +3,7 @@
 import { CHART } from './chart.js';
 import { SPB, secAt, beatAtSec } from './path.js';
 import { load, save, loadFile } from './store.js';
+import { bytes } from './waits.js';
 
 const OFFSET = CHART.audio.offset_s || 0;          // where beat 0 is in the file, in seconds
 // files of one song begin with more or less silence: the first sound is looked for, and the whole is moved to fit
@@ -19,7 +20,8 @@ export class Music {
     if (this.mute) return;
     const mine = CHART.audio.ask && !CHART.audio.file ? await loadFile() : null; if (mine && await this.use(mine.slice(0))) return;       // (the song this player chose last time)
     try { const f = CHART.audio.file, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
-      this.buffer = f ? await C.decodeAudioData(await (await fetch(f)).arrayBuffer()) : await (await import('../level/music.js')).render(OFFSET); } catch (e) { console.warn('no music, the clock runs without it', e); }
+      this.buffer = f ? await C.decodeAudioData(await bytes(f)) : await (await import('../level/music.js')).render(OFFSET); } catch (e) { console.warn('no music, the clock runs without it', e); }
+    this.join();
   }
   // the player's own file, as bytes. Answers false if it is no music this browser can read, or by its length another recording
   async use(bytes) {
@@ -65,7 +67,12 @@ export class Music {
     const k = this.clock, lead = 0.15; this.stop(0);
     if (this.open()) await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]);
     k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; k.was = null; this.off = this.synced = null;
-    if (!this.ctx || !this.buffer || this.ctx.state !== 'running') return;
+    this.playing = true; this.sound(lead);
+  }
+  // the song came only after the tap: it joins the running clock where that is
+  join() { if (!this.playing || this.src) return; const k = this.clock, lead = 0.15, now = performance.now(); if (now > k.p0) { k.beat = this.beatAt(now + lead * 1000); k.p0 = now + lead * 1000; k.was = null; } this.sound(lead); }
+  sound(lead) {
+    const k = this.clock, beat = k.beat; if (!this.ctx || !this.buffer || this.ctx.state !== 'running') return;
     k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0);
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = this.buffer; src.connect(g).connect(this.ctx.destination);
     const file = secAt(beat) + this.shift, when = k.t0 + Math.max(0, -file) / this.rate, at = Math.max(this.ctx.currentTime, when), mid = file > 0.5;
@@ -74,7 +81,7 @@ export class Music {
   }
   // tape: it slows down as it fades, like a tape running out (a fall)
   stop(fade = 0.02, tape = false) {
-    if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
+    this.playing = false; if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
     if (tape) { src.playbackRate.setValueAtTime(this.rate, t); src.playbackRate.linearRampToValueAtTime(this.rate * 0.35, t + fade); } src.stop(t + Math.max(0.03, fade) + 0.05);
   }
   // one short click (measuring the sound's delay)

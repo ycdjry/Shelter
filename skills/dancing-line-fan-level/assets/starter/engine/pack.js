@@ -83,7 +83,8 @@ export function* pack(root) {
 // what no program reads is not kept. (each: calls back with every object that draws, the strips of cull.js too)
 export function strip(renderer, each) {
   const used = new Map(), of = new Map(), prop = renderer.properties;
-  const reads = (m) => { let s = of.get(m); if (s === undefined) { const P = prop.has(m) ? prop.get(m).programs : null; s = P && P.size ? new Set() : null; if (s) for (const p of P.values()) for (const k in p.getAttributes()) s.add(k); of.set(m, s); } return s; };
+  const reads = (m) => { let s = of.get(m); if (s === undefined) { const P = prop.has(m) ? prop.get(m).programs : null; s = P && P.size && [...P.values()].every(p => p.isReady()) ? new Set() : null;      // (to ask one that is not there yet would wait for it)
+    if (s) for (const p of P.values()) for (const k in p.getAttributes()) s.add(k); of.set(m, s); } return s; };
   each(o => { const g = o.geometry; if (!g || !o.isMesh || !(LIGHT.get(g) === g || o.isInstancedMesh)) return; let u = used.get(g); if (!u) used.set(g, u = { keep: false, s: new Set() });
     if (o.customDepthMaterial || o.customDistanceMaterial) u.keep = true;
     for (const m of [].concat(o.material)) { const s = reads(m); if (s) for (const k of s) u.s.add(k); else u.keep = true; } });
